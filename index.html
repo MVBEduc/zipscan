@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.0.4 — Offline-First OMR &amp; Sync</title>
+<title>ZipScan Mobile v1.0.5 — Offline-First OMR &amp; Sync</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -416,7 +416,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.0.4 • Mobile PWA (Photo &amp; Auto-Snap Sync)</p>
+      <p>v1.0.5 • Mobile PWA (Flatbed Pencil &amp; Focus Lock)</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -777,7 +777,12 @@
               <div class="cam-placeholder" id="camPlaceholder">Tap Start Camera to begin scanning.</div>
             </div>
             <div class="cam-autosnap-row">
-              <label for="chkAutoSnap"><input type="checkbox" id="chkAutoSnap" checked> Auto-Snap &amp; Crop (ZipGrade mode)</label>
+              <label for="chkAutoSnap"><input type="checkbox" id="chkAutoSnap" checked> Auto-Snap</label>
+              <select id="camSnapSpeed" style="width:auto;height:26px;font-size:11px;padding:0 4px;">
+                <option value="6" selected>Balanced (1.2s)</option>
+                <option value="9">Careful (1.8s)</option>
+                <option value="4">Fast (0.7s)</option>
+              </select>
               <select id="camAutoOff" style="width:auto;height:26px;font-size:11px;padding:0 4px;">
                 <option value="0">Auto-off: Never</option>
                 <option value="60">1 min</option>
@@ -3111,6 +3116,78 @@
   }
 
   // Perspective-warp & tightly crop the sheet strictly inside the 4 black corners (with a tiny margin)
+  // Epson-style adaptive white-background flattening so faint pencil stands out cleanly against uneven room shadows
+  function normalizeScanLighting(canvas) {
+    const w = canvas.width, h = canvas.height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const gx = 12, gy = 16;
+    const cw = w / gx, ch = h / gy;
+    const bgGrid = new Float32Array(gx * gy);
+    const sampleBuf = new Uint8Array(64);
+    for (let j = 0; j < gy; j++) {
+      const y0 = Math.floor(j * ch), y1 = Math.min(h - 1, Math.floor((j + 1) * ch));
+      for (let i = 0; i < gx; i++) {
+        const x0 = Math.floor(i * cw), x1 = Math.min(w - 1, Math.floor((i + 1) * cw));
+        let cnt = 0;
+        const stepX = Math.max(1, Math.floor((x1 - x0) / 8));
+        const stepY = Math.max(1, Math.floor((y1 - y0) / 8));
+        for (let y = y0; y <= y1 && cnt < 64; y += stepY) {
+          for (let x = x0; x <= x1 && cnt < 64; x += stepX) {
+            const p = (y * w + x) * 4;
+            sampleBuf[cnt++] = (d[p] * 77 + d[p + 1] * 150 + d[p + 2] * 29) >> 8;
+          }
+        }
+        const slice = sampleBuf.subarray(0, cnt);
+        slice.sort();
+        // 85th percentile estimates local bright paper color (ignores black print & pencil strokes)
+        const est = cnt ? slice[Math.min(cnt - 1, Math.floor(cnt * 0.85))] : 220;
+        bgGrid[j * gx + i] = Math.max(110, est);
+      }
+    }
+    // Slight 3x3 smoothing of the background illumination map
+    const smooth = new Float32Array(gx * gy);
+    for (let j = 0; j < gy; j++) {
+      for (let i = 0; i < gx; i++) {
+        let s = 0, c = 0;
+        for (let dj = -1; dj <= 1; dj++) {
+          const nj = j + dj; if (nj < 0 || nj >= gy) continue;
+          for (let di = -1; di <= 1; di++) {
+            const ni = i + di; if (ni < 0 || ni >= gx) continue;
+            s += bgGrid[nj * gx + ni]; c++;
+          }
+        }
+        smooth[j * gx + i] = s / Math.max(1, c);
+      }
+    }
+    // Divide out uneven shadows and apply a gentle midtone curve for crisp Epson-like pencil readability
+    for (let y = 0; y < h; y++) {
+      const fy = Math.min(gy - 1.001, Math.max(0, (y + 0.5) / ch - 0.5));
+      const j0 = fy | 0, dy = fy - j0, j1 = Math.min(gy - 1, j0 + 1);
+      for (let x = 0; x < w; x++) {
+        const fx = Math.min(gx - 1.001, Math.max(0, (x + 0.5) / cw - 0.5));
+        const i0 = fx | 0, dx = fx - i0, i1 = Math.min(gx - 1, i0 + 1);
+        const bg = (smooth[j0 * gx + i0] * (1 - dx) + smooth[j0 * gx + i1] * dx) * (1 - dy) +
+                   (smooth[j1 * gx + i0] * (1 - dx) + smooth[j1 * gx + i1] * dx) * dy;
+        const gain = 248 / bg;
+        const p = (y * w + x) * 4;
+        // Neutralized luminance-preserving boost so light pencil darkens slightly without clipping
+        let r = d[p] * gain, g = d[p + 1] * gain, b = d[p + 2] * gain;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum < 228) {
+          // Gentle graphite stretch (keeps paper >= 232 clean white, deepens light gray pencil)
+          const factor = 1 - Math.min(0.22, (228 - lum) / 520);
+          r *= factor; g *= factor; b *= factor;
+        }
+        d[p]     = r > 255 ? 255 : (r < 0 ? 0 : r | 0);
+        d[p + 1] = g > 255 ? 255 : (g < 0 ? 0 : g | 0);
+        d[p + 2] = b > 255 ? 255 : (b < 0 ? 0 : b | 0);
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
   function warpQuadToCanvas(srcCanvas, corners, assessment) {
     const { cardW, cardH, mode } = getCardDims(assessment);
     const cl = computeCardLayout(assessment, cardW, cardH, mode);
@@ -3179,6 +3256,8 @@
       }
     }
     dstCtx.putImageData(dstImgData, 0, 0);
+    // Epson-style flatbed lighting normalization: turns shadowed/cream phone photos crisp white while preserving faint pencil graphite
+    try { normalizeScanLighting(dst); } catch (e) { console.warn("Lighting norm skipped:", e); }
 
     const newCorners = [
       { x: ((0 - uMin) / uSpan) * (outW - 1), y: ((0 - vMin) / vSpan) * (outH - 1) },
@@ -3228,11 +3307,18 @@
 
   function readOMR(imgCanvas, a, corners, th) {
     const w = imgCanvas.width, h = imgCanvas.height, rgba = imgCanvas.getContext("2d").getImageData(0, 0, w, h).data, gray = new Uint8Array(w * h);
-    for (let i = 0, j = 0; i < rgba.length; i += 4, j++) gray[j] = (rgba[i] * 77 + rgba[i + 1] * 150 + rgba[i + 2] * 29) >> 8;
+    for (let i = 0, j = 0; i < rgba.length; i += 4, j++) {
+      let gv = (rgba[i] * 77 + rgba[i + 1] * 150 + rgba[i + 2] * 29) >> 8;
+      if (omrMode === "pencil" && gv < 232) {
+        // Gentle graphite darkening curve so light HB pencil pops clearly above empty printed rings
+        gv = Math.max(0, Math.round(gv * 0.88 - (232 - gv) * 0.14));
+      }
+      gray[j] = gv;
+    }
     const { cardW, cardH, mode } = getCardDims(a), cl = computeCardLayout(a, cardW, cardH, mode), proj = makeHomog(corners);
 
     // Relative threshold scaled from user Fill Threshold slider (default th=0.38 -> relTh≈0.144)
-    const relTh = (omrMode === 'pencil') ? Math.max(0.052, th * 0.20) : Math.max(0.075, th * 0.29);
+    const relTh = (omrMode === 'pencil') ? Math.max(0.044, th * 0.17) : Math.max(0.075, th * 0.29);
 
     // Pre-sample MC & T/F to compute an overall sheet paper baseline (auto-calibrates white bond vs grayish newsprint!)
     const rawMc = (cl.mcQuestions || []).map(q => ({
@@ -3989,6 +4075,33 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     resetCamTimer();
   }
 
+  // Estimate focus sharpness inside the detected 4-corner sheet using fast Laplacian variance
+  function estimateQuadSharpness(canvas, corners) {
+    const w = canvas.width, h = canvas.height;
+    const xs = corners.map(p => p.x), ys = corners.map(p => p.y);
+    const x0 = Math.max(2, Math.floor(Math.min(...xs))), x1 = Math.min(w - 3, Math.ceil(Math.max(...xs)));
+    const y0 = Math.max(2, Math.floor(Math.min(...ys))), y1 = Math.min(h - 3, Math.ceil(Math.max(...ys)));
+    if (x1 - x0 < 20 || y1 - y0 < 20) return 0;
+    const d = canvas.getContext("2d", { willReadFrequently: true }).getImageData(x0, y0, x1 - x0, y1 - y0).data;
+    const bw = x1 - x0, bh = y1 - y0;
+    let sum = 0, sumSq = 0, cnt = 0;
+    for (let y = 1; y < bh - 1; y += 2) {
+      for (let x = 1; x < bw - 1; x += 2) {
+        const i = (y * bw + x) * 4;
+        const c  = d[i] * 0.299 + d[i+1] * 0.587 + d[i+2] * 0.114;
+        const l  = d[i-4] * 0.299 + d[i-3] * 0.587 + d[i-2] * 0.114;
+        const r  = d[i+4] * 0.299 + d[i+5] * 0.587 + d[i+6] * 0.114;
+        const u  = d[i-bw*4] * 0.299 + d[i-bw*4+1] * 0.587 + d[i-bw*4+2] * 0.114;
+        const dn = d[i+bw*4] * 0.299 + d[i+bw*4+1] * 0.587 + d[i+bw*4+2] * 0.114;
+        const lap = Math.abs(4 * c - l - r - u - dn);
+        sum += lap; sumSq += lap * lap; cnt++;
+      }
+    }
+    if (!cnt) return 0;
+    const mean = sum / cnt;
+    return Math.max(0, (sumSq / cnt) - mean * mean);
+  }
+
   function runLiveDetectStep() {
     if (!cameraStream || camDetectBusy) return;
     const v = document.getElementById("cameraVideo");
@@ -3996,6 +4109,8 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     const now = Date.now();
     const autoSnapEl = document.getElementById("chkAutoSnap");
     const autoSnap = autoSnapEl ? autoSnapEl.checked : true;
+    const speedEl = document.getElementById("camSnapSpeed");
+    const needed = speedEl ? Math.max(3, parseInt(speedEl.value, 10) || 6) : 6;
     const lockEl = document.getElementById("camLockCount");
 
     if (now < camSnapCooldownUntil) {
@@ -4007,7 +4122,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     try {
       const vw = v.videoWidth, vh = v.videoHeight;
       const tmp = document.createElement("canvas");
-      const ds = Math.min(1, 420 / Math.max(vw, vh));
+      const ds = Math.min(1, 460 / Math.max(vw, vh));
       tmp.width = Math.round(vw * ds); tmp.height = Math.round(vh * ds);
       tmp.getContext("2d").drawImage(v, 0, 0, tmp.width, tmp.height);
       const det = detectCorners(tmp, { fast: true });
@@ -4015,18 +4130,51 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
         const fullCorners = det.corners.map(p => ({ x: p.x / ds, y: p.y / ds }));
         const move = quadMotionDist(camLastQuad, fullCorners, vw);
         camLastQuad = fullCorners;
-        if (move < 0.032) camSteadyCount++; else camSteadyCount = 1;
-        const needed = 3;
+
+        // Size & centering gate (don't snap while paper is tiny/far away or cut off at an edge)
+        const wTop = Math.hypot(fullCorners[1].x - fullCorners[0].x, fullCorners[1].y - fullCorners[0].y);
+        const wBot = Math.hypot(fullCorners[2].x - fullCorners[3].x, fullCorners[2].y - fullCorners[3].y);
+        const hL = Math.hypot(fullCorners[3].x - fullCorners[0].x, fullCorners[3].y - fullCorners[0].y);
+        const hR = Math.hypot(fullCorners[2].x - fullCorners[1].x, fullCorners[2].y - fullCorners[1].y);
+        const wFrac = ((wTop + wBot) / 2) / vw;
+        const hFrac = ((hL + hR) / 2) / vh;
+        const cx = (fullCorners[0].x + fullCorners[1].x + fullCorners[2].x + fullCorners[3].x) / 4 / vw;
+        const cy = (fullCorners[0].y + fullCorners[1].y + fullCorners[2].y + fullCorners[3].y) / 4 / vh;
+
+        if (wFrac < 0.36 && hFrac < 0.44) {
+          camSteadyCount = 0;
+          if (lockEl) lockEl.textContent = "4/4 corners (too far)";
+          drawCamOverlay(fullCorners, vw, vh, 0.2, "Move closer to sheet", "locked");
+          return;
+        }
+        if (cx < 0.22 || cx > 0.78 || cy < 0.20 || cy > 0.80) {
+          camSteadyCount = 0;
+          if (lockEl) lockEl.textContent = "4/4 corners (off-center)";
+          drawCamOverlay(fullCorners, vw, vh, 0.2, "Center sheet in frame", "locked");
+          return;
+        }
+
+        // Sharpness / autofocus gate
+        const sharp = estimateQuadSharpness(tmp, det.corners);
+        if (sharp < 95) {
+          camSteadyCount = Math.max(0, camSteadyCount - 1);
+          if (lockEl) lockEl.textContent = "Focusing...";
+          drawCamOverlay(fullCorners, vw, vh, 0.25, "Focusing...", "locked");
+          return;
+        }
+
+        // Tighter steadiness check (1.6% max movement) + hold timer
+        if (move < 0.016) camSteadyCount++; else camSteadyCount = 1;
         const ratio = Math.min(1, camSteadyCount / needed);
-        if (lockEl) lockEl.textContent = "4/4 corners locked";
+        if (lockEl) lockEl.textContent = `4/4 locked • sharp`;
         if (autoSnap && camSteadyCount >= needed) {
           drawCamOverlay(fullCorners, vw, vh, 1, "Snapped!", "snapped");
           camSteadyCount = 0; camLastQuad = null;
-          camSnapCooldownUntil = now + 2400;
+          camSnapCooldownUntil = now + 2600;
           playSnapFeedback();
           captureVideoFrame(fullCorners);
         } else {
-          drawCamOverlay(fullCorners, vw, vh, ratio, autoSnap ? `Hold steady (${camSteadyCount}/${needed})...` : "4 corners locked — tap Capture", "locked");
+          drawCamOverlay(fullCorners, vw, vh, ratio, autoSnap ? `Hold steady (${camSteadyCount}/${needed})...` : "Focused — tap Capture", "locked");
         }
       } else {
         camSteadyCount = 0; camLastQuad = null;
