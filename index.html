@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.2.1 — ZipGrade Companion</title>
+<title>ZipScan Mobile v1.2.2 — ZipGrade Companion</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -664,6 +664,20 @@
   }
 
 
+  
+    /* v1.2.2: guaranteed tap targets above canvas */
+    body.zg-review-open .mobile-review-bar,
+    body.zg-review-open .zg-review-tabs,
+    body.zg-review-open .zg-review-footer {
+      position: relative !important;
+      z-index: 40 !important;
+      pointer-events: auto !important;
+    }
+    body.zg-review-open .scan-canvas-area {
+      position: relative !important;
+      z-index: 1 !important;
+    }
+
   /* === ZipGrade Mobile Companion Architecture (v1.2.0, <= 780px only) === */
   .zg-quiz-menu { display: none; }
   .zg-review-tabs { display: none; }
@@ -940,7 +954,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.2.1 • Mobile ZipGrade Companion</p>
+      <p>v1.2.2 • Mobile ZipGrade Companion</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -2181,6 +2195,15 @@
     });
   }
 
+  function recordDeletedScanIds(a, ids) {
+    if (!a) return;
+    const arr = Array.isArray(a.deletedScanIds) ? a.deletedScanIds : [];
+    const set = new Set(arr);
+    (ids || []).forEach(id => { if (id) set.add(id); });
+    a.deletedScanIds = Array.from(set).slice(-1000);
+    a._updatedAt = Date.now();
+  }
+
   function persist() {
     try {
       const light = assessments.map(a => ({ ...a, scans: (a.scans || []).map(({ imgCanvas, ...rest }) => rest) }));
@@ -2372,7 +2395,10 @@
     document.body.dataset.rvTab = tab || "image";
     document.querySelectorAll(".zg-review-tab-btn").forEach(b => b.classList.toggle("active", b.dataset.rv === (tab || "image")));
     if (tab === "image") {
-      try { renderScanTab(); } catch (_) {}
+      const cv = document.getElementById("scanCanvas");
+      if (cv && (!cv.width || !cv.height)) {
+        try { renderScanTab(); } catch (_) {}
+      }
     }
   }
 
@@ -4313,6 +4339,7 @@
         "Delete Paper",
         () => {
           idbDeleteScanImage(target.id);
+          recordDeletedScanIds(a, [target.id]);
           a.scans = a.scans.filter(s => s.id !== target.id);
           if (activeScanId === target.id) activeScanId = a.scans.length ? a.scans[0].id : null;
           persist(); renderScanTab(); showToast("Deleted scanned paper.");
@@ -4726,6 +4753,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     if (!a || !a.scans || !a.scans.length) { showToast("No scanned papers to clear."); return; }
     if (a.locked) { showToast("Unlock assessment first."); return; }
     openConfirmModal("Clear All Scanned Papers?", `Remove all ${a.scans.length} scanned paper(s) from "${a.title}"?`, "Clear All", () => {
+      recordDeletedScanIds(a, a.scans.map(s => s.id));
       a.scans.forEach(s => idbDeleteScanImage(s.id));
       a.scans = [];
       activeScanId = null;
@@ -4750,16 +4778,22 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       "Delete Paper",
       () => {
         idbDeleteScanImage(target.id);
+        recordDeletedScanIds(a, [target.id]);
+        const prevIdx = a.scans.findIndex(s => s.id === target.id);
         a.scans = a.scans.filter(s => s.id !== target.id);
-        activeScanId = a.scans.length ? a.scans[0].id : null;
+        activeScanId = a.scans.length ? a.scans[Math.min(prevIdx, a.scans.length - 1)].id : null;
         persist();
         if (typeof updateZgPapersCount === "function") updateZgPapersCount(a);
         const lastSc = a.scans.length ? a.scans[a.scans.length - 1] : null;
         if (typeof updateZgLastThumb === "function") updateZgLastThumb(lastSc);
         showToast("Deleted scanned paper.");
         if (window.innerWidth <= 780) {
-          document.getElementById("subScan")?.classList.remove("mobile-reviewing");
-          enterZgFullscreen();
+          if (a.scans.length) {
+            openMobilePaperReview();
+          } else {
+            closeZgReview();
+            switchSubtab("results");
+          }
         } else {
           renderScanTab();
         }
@@ -4769,7 +4803,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("btnClearScans").addEventListener("click", () => {
     const a = getActiveAssessment(); if (!a || a.locked || !(a.scans || []).length) return;
     openConfirmModal("Clear All Scanned Papers?", `Remove all ${a.scans.length} scanned paper(s) from "${a.title}"?`, "Clear Scans", () => {
-      idbDeleteImagesByAssess(a.id); a.scans = []; activeScanId = null; persist(); renderScanTab(); showToast("Cleared scanned papers.");
+      recordDeletedScanIds(a, (a.scans || []).map(s => s.id)); idbDeleteImagesByAssess(a.id); a.scans = []; activeScanId = null; persist(); renderScanTab(); showToast("Cleared scanned papers.");
     });
   });
   document.getElementById("btnDemoScanOne").addEventListener("click", async () => {
@@ -5234,7 +5268,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     try {
       const vw = v.videoWidth, vh = v.videoHeight;
       const tmp = document.createElement("canvas");
-      const ds = Math.min(1, 460 / Math.max(vw, vh));
+      const ds = Math.min(1, 360 / Math.max(vw, vh));
       tmp.width = Math.round(vw * ds); tmp.height = Math.round(vh * ds);
       tmp.getContext("2d").drawImage(v, 0, 0, tmp.width, tmp.height);
       const det = detectCorners(tmp, { fast: true });
@@ -5253,13 +5287,13 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
         const cx = (fullCorners[0].x + fullCorners[1].x + fullCorners[2].x + fullCorners[3].x) / 4 / vw;
         const cy = (fullCorners[0].y + fullCorners[1].y + fullCorners[2].y + fullCorners[3].y) / 4 / vh;
 
-        if (wFrac < 0.36 && hFrac < 0.44) {
+        if (wFrac < 0.28 && hFrac < 0.34) {
           camSteadyCount = 0;
           if (lockEl) lockEl.textContent = "4/4 corners (too far)";
           drawCamOverlay(fullCorners, vw, vh, 0.2, "Move closer to sheet", "locked");
           return;
         }
-        if (cx < 0.22 || cx > 0.78 || cy < 0.20 || cy > 0.80) {
+        if (cx < 0.15 || cx > 0.85 || cy < 0.15 || cy > 0.85) {
           camSteadyCount = 0;
           if (lockEl) lockEl.textContent = "4/4 corners (off-center)";
           drawCamOverlay(fullCorners, vw, vh, 0.2, "Center sheet in frame", "locked");
@@ -5268,7 +5302,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
 
         // Sharpness / autofocus gate
         const sharp = estimateQuadSharpness(tmp, det.corners);
-        if (sharp < 95) {
+        if (sharp < 55) {
           camSteadyCount = Math.max(0, camSteadyCount - 1);
           if (lockEl) lockEl.textContent = "Focusing...";
           drawCamOverlay(fullCorners, vw, vh, 0.25, "Focusing...", "locked");
@@ -5359,7 +5393,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       zgTorchOn = false;
       updateZgTorchButton();
       resetCamTimer();
-      camDetectTimer = setInterval(runLiveDetectStep, 190);
+      camDetectTimer = setInterval(runLiveDetectStep, 320);
     } catch (e) { document.getElementById("camPlaceholder").textContent = "Permission blocked — use Photo Drop."; }
   }
   document.getElementById("modePhotoBtn").addEventListener("click", () => { document.getElementById("modePhotoBtn").classList.add("active"); document.getElementById("modeCameraBtn").classList.remove("active"); document.getElementById("photoWrap").style.display = "block"; document.getElementById("camWrap").style.display = "none"; stopCamera(); });
@@ -5778,6 +5812,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
         "Delete Paper",
         () => {
           idbDeleteScanImage(target.id);
+          recordDeletedScanIds(a, [target.id]);
           a.scans = a.scans.filter(s => s.id !== target.id);
           if (activeScanId === target.id) activeScanId = a.scans.length ? a.scans[0].id : null;
           persist();
@@ -6611,7 +6646,7 @@ window.__zsMarkDirty = () => {
   setDirtyCount(getDirtyCount() + 1);
   if (currentUser && navigator.onLine) {
     clearTimeout(autoSyncTimer);
-    autoSyncTimer = setTimeout(() => runSync(), 1800);
+    autoSyncTimer = setTimeout(() => runSync(), 3500);
   }
 };
 
@@ -6644,14 +6679,15 @@ function mergeAssessments(localList, remoteList) {
   (localList || []).forEach(loc => {
     const rem = byId.get(loc.id);
     if (!rem) { byId.set(loc.id, loc); return; }
+    const delSet = new Set([...(rem.deletedScanIds || []), ...(loc.deletedScanIds || [])]);
     const scanMap = new Map();
-    (rem.scans || []).forEach(s => scanMap.set(s.id, s));
-    (loc.scans || []).forEach(s => scanMap.set(s.id, s));
+    (rem.scans || []).forEach(s => { if (s && s.id && !delSet.has(s.id)) scanMap.set(s.id, s); });
+    (loc.scans || []).forEach(s => { if (s && s.id && !delSet.has(s.id)) scanMap.set(s.id, s); });
     const mergedScans = Array.from(scanMap.values());
     const locTime = Number(loc._updatedAt || 0);
     const remTime = Number(rem._updatedAt || 0);
     const base = locTime >= remTime ? loc : rem;
-    byId.set(loc.id, { ...base, scans: mergedScans, _updatedAt: Math.max(locTime, remTime) });
+    byId.set(loc.id, { ...base, scans: mergedScans, deletedScanIds: Array.from(delSet).slice(-1000), _updatedAt: Math.max(locTime, remTime) });
   });
   return Array.from(byId.values());
 }
