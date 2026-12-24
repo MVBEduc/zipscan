@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.1.0 — Offline-First OMR &amp; Sync</title>
+<title>ZipScan Mobile v1.1.1 — Offline-First OMR &amp; Sync</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -681,7 +681,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.1.0 • Mobile PWA (ZipGrade Full-Screen)</p>
+      <p>v1.1.1 • Mobile PWA (ZipGrade Full-Screen)</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -1158,6 +1158,7 @@
         <div class="mobile-review-bar" id="mobileReviewBar">
           <button type="button" class="btn btn-sm" id="btnBackToScanner" style="background:#334155;color:#fff;border-color:#475569;flex:0 0 auto;">← Back to Scanner</button>
           <strong id="mobileReviewTitle">Paper Review</strong>
+          <button type="button" class="btn btn-sm btn-danger" id="btnReviewDeleteScan" style="flex:0 0 auto;padding:0 10px;">Delete</button>
         </div>
         <div class="scan-toolbar">
           <div class="legend-bar">
@@ -1258,6 +1259,7 @@
           <button type="button" class="btn btn-sm" id="btnExportResPdf">Results Summary (PDF)</button>
           <button type="button" class="btn btn-sm btn-primary" id="btnExportPapersPdf">Papers PDF</button>
           <button type="button" class="btn btn-sm" id="btnSendToGradebook" style="background:#0f766e;color:#fff;border-color:#0f766e;">📤 Send Scores to Gradebook</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btnResClearScans">Clear All Scans</button>
         </div>
       </div>
 
@@ -4293,6 +4295,49 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       }
     );
   });
+  document.getElementById("btnResClearScans")?.addEventListener("click", () => {
+    const a = getActiveAssessment();
+    if (!a || !a.scans || !a.scans.length) { showToast("No scanned papers to clear."); return; }
+    if (a.locked) { showToast("Unlock assessment first."); return; }
+    openConfirmModal("Clear All Scanned Papers?", `Remove all ${a.scans.length} scanned paper(s) from "${a.title}"?`, "Clear All", () => {
+      a.scans.forEach(s => idbDeleteScanImage(s.id));
+      a.scans = [];
+      activeScanId = null;
+      persist();
+      if (typeof updateZgPapersCount === "function") updateZgPapersCount(a);
+      if (typeof updateZgLastThumb === "function") updateZgLastThumb(null);
+      renderResultsTab();
+      showToast("Cleared all scans.");
+    });
+  });
+  document.getElementById("btnReviewDeleteScan")?.addEventListener("click", () => {
+    const a = getActiveAssessment();
+    if (!a || !activeScanId) { showToast("No paper selected."); return; }
+    if (a.locked) { showToast("Unlock assessment before deleting a scan."); return; }
+    const target = (a.scans || []).find(s => s.id === activeScanId);
+    if (!target) return;
+    openConfirmModal(
+      "Delete Scanned Paper?",
+      `Remove the scanned paper for "${target.studentName || target.filename}" from "${a.title}"?`,
+      "Delete Paper",
+      () => {
+        idbDeleteScanImage(target.id);
+        a.scans = a.scans.filter(s => s.id !== target.id);
+        activeScanId = a.scans.length ? a.scans[0].id : null;
+        persist();
+        if (typeof updateZgPapersCount === "function") updateZgPapersCount(a);
+        const lastSc = a.scans.length ? a.scans[a.scans.length - 1] : null;
+        if (typeof updateZgLastThumb === "function") updateZgLastThumb(lastSc);
+        showToast("Deleted scanned paper.");
+        if (window.innerWidth <= 780) {
+          document.getElementById("subScan")?.classList.remove("mobile-reviewing");
+          enterZgFullscreen();
+        } else {
+          renderScanTab();
+        }
+      }
+    );
+  });
   document.getElementById("btnClearScans").addEventListener("click", () => {
     const a = getActiveAssessment(); if (!a || a.locked || !(a.scans || []).length) return;
     openConfirmModal("Clear All Scanned Papers?", `Remove all ${a.scans.length} scanned paper(s) from "${a.title}"?`, "Clear Scans", () => {
@@ -5150,10 +5195,45 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
         ${partCols.map(c => fmtPartCell(r, c.key)).join("")}
         <td class="mono"><strong>${r.total}/${r.max}</strong></td><td class="mono">${r.pct}%</td>
         <td><span class="badge ${r.pct >= passPct ? "badge-ok" : "badge-bad"}">${r.pct >= passPct ? "Passed" : "Needs Review"}</span></td>
-        <td><button type="button" class="btn btn-sm" data-rj="${esc(sc.id)}">View</button></td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn btn-sm" data-rj="${esc(sc.id)}">View</button>
+          <button type="button" class="btn btn-sm btn-danger" data-rdel="${esc(sc.id)}" title="Delete this scanned paper" style="margin-left:4px;padding:0 7px;">✕</button>
+        </td>
       </tr>`;
     }).join("") : `<tr><td colspan="${9 + partCols.length}" style="text-align:center;color:var(--text-subtle);padding:16px;">No matching students found.</td></tr>`;
-    document.querySelectorAll("[data-rj]").forEach(b => b.addEventListener("click", () => { activeScanId = b.dataset.rj; switchSubtab("scan"); }));
+    document.querySelectorAll("[data-rj]").forEach(b => b.addEventListener("click", () => {
+      activeScanId = b.dataset.rj;
+      if (window.innerWidth <= 780 && typeof openMobilePaperReview === "function") {
+        activeSubtab = "scan";
+        document.querySelectorAll(".subtab").forEach(t => t.classList.toggle("active", t.dataset.sub === "scan"));
+        ["overview", "sheet", "key", "scan", "results"].forEach(s => {
+          document.getElementById("sub" + s.charAt(0).toUpperCase() + s.slice(1)).classList.toggle("active", s === "scan");
+        });
+        openMobilePaperReview();
+      } else {
+        switchSubtab("scan");
+      }
+    }));
+    document.querySelectorAll("[data-rdel]").forEach(btn => btn.addEventListener("click", e => {
+      e.stopPropagation();
+      if (a.locked) { showToast("Unlock assessment before deleting a scan."); return; }
+      const target = (a.scans || []).find(s => s.id === btn.dataset.rdel);
+      if (!target) return;
+      openConfirmModal(
+        "Delete Scanned Paper?",
+        `Remove the scanned paper for "${target.studentName || target.filename}" from "${a.title}"?`,
+        "Delete Paper",
+        () => {
+          idbDeleteScanImage(target.id);
+          a.scans = a.scans.filter(s => s.id !== target.id);
+          if (activeScanId === target.id) activeScanId = a.scans.length ? a.scans[0].id : null;
+          persist();
+          if (typeof updateZgPapersCount === "function") updateZgPapersCount(a);
+          renderResultsTab();
+          showToast("Deleted scanned paper.");
+        }
+      );
+    }));
 
     // Item Analysis (MC + T/F)
     const chs = LETTERS.slice(0, a.parts.mc.choices);
