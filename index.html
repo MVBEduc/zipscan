@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.0.6 — Offline-First OMR &amp; Sync</title>
+<title>ZipScan Mobile v1.1.0 — Offline-First OMR &amp; Sync</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -326,7 +326,7 @@
   .overview-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
 
 
-  /* ZipGrade-style Scanner Flow & Zero-Scroll Mobile View (v1.0.6) */
+  /* ZipGrade-style Full-Screen Scanner & Rapid-Fire Flow (v1.1.0) */
   .cam-top-bar {
     display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
     padding: 4px 0;
@@ -440,6 +440,229 @@
     .modal { padding: 14px; max-height: 88vh; }
     .modal-actions { flex-wrap: wrap; }
   }
+
+  /* === ZipGrade-style Full-Screen Camera Overlay (v1.1.0) === */
+  .zg-chrome { display: none; }
+  .zg-shutter-flash {
+    position: absolute; inset: 0; background: #fff; opacity: 0;
+    pointer-events: none; z-index: 12; transition: opacity 0.14s ease-out;
+  }
+  .zg-shutter-flash.flash { opacity: 0.78; transition: none; }
+
+  @keyframes zgPulseRing {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+    100% { box-shadow: 0 0 0 22px rgba(16, 185, 129, 0); }
+  }
+
+  body.zg-fullscreen-scan {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+    background: #000 !important;
+  }
+  body.zg-fullscreen-scan .topbar,
+  body.zg-fullscreen-scan .subtabs,
+  body.zg-fullscreen-scan .sync-banner,
+  body.zg-fullscreen-scan #subScan > .ws-scan > .scan-stage-wrap,
+  body.zg-fullscreen-scan #subScan > .ws-scan > aside.sidebar-right,
+  body.zg-fullscreen-scan #subScan > .ws-scan > aside.sidebar:first-child > section.panel:not(:first-child),
+  body.zg-fullscreen-scan #subScan > .ws-scan > aside.sidebar:first-child > section.panel:first-child > h2.panel-title,
+  body.zg-fullscreen-scan #subScan > .ws-scan > aside.sidebar:first-child > section.panel:first-child > .seg-group,
+  body.zg-fullscreen-scan #photoWrap,
+  body.zg-fullscreen-scan #btnDemoScanOne,
+  body.zg-fullscreen-scan .cam-top-bar,
+  body.zg-fullscreen-scan .cam-autosnap-row,
+  body.zg-fullscreen-scan #camPreviewActions,
+  body.zg-fullscreen-scan #camStatus,
+  body.zg-fullscreen-scan #camLockCount,
+  body.zg-fullscreen-scan #cameraSelect,
+  body.zg-fullscreen-scan .cam-meta-row {
+    display: none !important;
+  }
+  body.zg-fullscreen-scan #camWrap {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    height: 100svh !important;
+    z-index: 900 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+  }
+  body.zg-fullscreen-scan #cameraBox {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    aspect-ratio: auto !important;
+    border-radius: 0 !important;
+    background: #000 !important;
+  }
+  body.zg-fullscreen-scan #cameraVideo {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+  body.zg-fullscreen-scan #camStatusPill {
+    bottom: calc(max(env(safe-area-inset-bottom, 0px), 12px) + 92px) !important;
+    font-size: 12.5px !important;
+    padding: 6px 14px !important;
+    background: rgba(15, 23, 42, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    z-index: 9 !important;
+  }
+  body.zg-fullscreen-scan #camStatusPill.amber {
+    background: rgba(245, 158, 11, 0.90) !important;
+    color: #0f172a !important;
+    border-color: rgba(255,255,255,0.45) !important;
+  }
+  body.zg-fullscreen-scan #camStatusPill.locked {
+    background: rgba(16, 185, 129, 0.92) !important;
+    color: #fff !important;
+  }
+  body.zg-fullscreen-scan #camStatusPill.snapped {
+    background: rgba(14, 165, 233, 0.95) !important;
+    color: #fff !important;
+  }
+  body.zg-fullscreen-scan #camPlaceholder {
+    color: #e2e8f0 !important;
+    text-align: center;
+    padding: 0 28px;
+    font-size: 14px;
+    z-index: 6;
+  }
+  body.zg-fullscreen-scan .zg-chrome { display: flex; }
+
+  /* Slim translucent top bar */
+  .zg-top-bar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    align-items: center; justify-content: space-between; gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.84) 0%, rgba(15, 23, 42, 0.42) 72%, rgba(15, 23, 42, 0) 100%);
+    color: #f8fafc;
+  }
+  .zg-icon-btn {
+    height: 36px; min-width: 36px; padding: 0 11px;
+    border-radius: 999px; border: 1px solid rgba(255,255,255,0.25);
+    background: rgba(15, 23, 42, 0.62); color: #f8fafc;
+    font-size: 13px; font-weight: 700; display: inline-flex;
+    align-items: center; justify-content: center; gap: 4px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    cursor: pointer; flex: 0 0 auto; white-space: nowrap;
+  }
+  .zg-icon-btn.active { background: #f59e0b; color: #0f172a; border-color: #fde68a; }
+  .zg-quiz-name {
+    flex: 1; min-width: 0; text-align: center;
+    font-size: 13.5px; font-weight: 800; color: #fff;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+  }
+  .zg-top-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+
+  /* Gear popover menu */
+  .zg-gear-menu {
+    display: none; flex-direction: column; gap: 10px;
+    position: absolute; top: calc(env(safe-area-inset-top, 0px) + 56px); right: 12px;
+    width: min(280px, calc(100vw - 24px)); z-index: 15;
+    padding: 12px 14px; border-radius: 14px;
+    background: rgba(15, 23, 42, 0.94); color: #f8fafc;
+    border: 1px solid rgba(255,255,255,0.22);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 16px 38px rgba(0,0,0,0.48);
+    font-size: 12.5px;
+  }
+  .zg-gear-menu.open { display: flex; }
+  .zg-gear-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .zg-gear-row label { display: flex; align-items: center; gap: 7px; font-weight: 700; margin: 0; cursor: pointer; }
+  .zg-gear-row select {
+    background: #1e293b; color: #f8fafc; border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 8px; height: 30px; font-size: 12px; padding: 0 8px; width: auto; max-width: 155px;
+  }
+  .zg-gear-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .zg-gear-btns button {
+    height: 34px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.22);
+    background: #1e293b; color: #f8fafc; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .zg-gear-btns button.active { background: #10b981; border-color: #34d399; color: #fff; }
+  .zg-gear-upload {
+    width: 100%; height: 36px; border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.28); background: #334155; color: #fff;
+    font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Floating rapid-fire score banner */
+  .zg-score-banner {
+    display: none; position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 58px);
+    left: 12px; right: 12px; z-index: 14;
+    align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-radius: 14px;
+    background: rgba(15, 23, 42, 0.92); color: #fff;
+    border: 2px solid #10b981;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    animation: zgPulseRing 0.55s ease-out;
+    cursor: pointer;
+  }
+  .zg-score-banner.show { display: flex; }
+  .zg-score-banner.warn { border-color: #f59e0b; }
+  .zg-score-info { min-width: 0; flex: 1; }
+  .zg-score-name { font-size: 13.5px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zg-score-meta { font-size: 12px; font-weight: 700; color: #a7f3d0; margin-top: 1px; }
+  .zg-score-banner.warn .zg-score-meta { color: #fde68a; }
+  .zg-score-review-btn {
+    height: 34px; padding: 0 12px; border-radius: 999px; border: none;
+    background: #10b981; color: #fff; font-size: 12px; font-weight: 800;
+    flex: 0 0 auto; cursor: pointer;
+  }
+  .zg-score-banner.warn .zg-score-review-btn { background: #f59e0b; color: #0f172a; }
+
+  /* Slim translucent bottom bar */
+  .zg-bottom-bar {
+    position: absolute; bottom: 0; left: 0; right: 0; z-index: 10;
+    align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 20px calc(max(env(safe-area-inset-bottom, 0px), 14px));
+    background: linear-gradient(0deg, rgba(15, 23, 42, 0.88) 0%, rgba(15, 23, 42, 0.45) 75%, rgba(15, 23, 42, 0) 100%);
+  }
+  .zg-thumb-btn {
+    width: 54px; height: 54px; border-radius: 12px;
+    border: 2px solid rgba(255,255,255,0.45); background: rgba(15,23,42,0.72);
+    padding: 0; overflow: hidden; cursor: pointer; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+    color: rgba(255,255,255,0.7); font-size: 10px; font-weight: 700;
+  }
+  .zg-thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .zg-shutter-btn {
+    width: 72px; height: 72px; border-radius: 999px;
+    border: 4px solid rgba(255,255,255,0.92);
+    background: transparent; padding: 5px; cursor: pointer; flex: 0 0 auto;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .zg-shutter-btn span {
+    width: 100%; height: 100%; border-radius: 999px;
+    background: #ffffff; display: block; transition: transform 0.08s ease;
+  }
+  .zg-shutter-btn:active span { transform: scale(0.88); background: #e2e8f0; }
+  .zg-papers-pill {
+    height: 44px; padding: 0 14px; border-radius: 999px;
+    border: 1.5px solid rgba(255,255,255,0.35);
+    background: rgba(15, 23, 42, 0.78); color: #fff;
+    font-size: 12.5px; font-weight: 800; white-space: nowrap;
+    cursor: pointer; flex: 0 0 auto; backdrop-filter: blur(8px);
+    min-width: 96px; text-align: center;
+  }
+  @media (max-width: 780px) {
+    #subScan.mobile-reviewing .mobile-review-bar {
+      position: sticky; top: 0; z-index: 40;
+    }
+  }
+
 </style>
 <style id="dynamicPageStyle">@page { size: 8.5in 13in; margin: 0; }</style>
 </head>
@@ -458,7 +681,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.0.6 • Mobile PWA (ZipGrade Flow)</p>
+      <p>v1.1.0 • Mobile PWA (ZipGrade Full-Screen)</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -810,6 +1033,57 @@
             </div>
           </div>
           <div id="camWrap" style="display:none;flex-direction:column;gap:6px;">
+            <!-- ZipGrade Top Bar (Full-screen Mobile Mode) -->
+            <div class="zg-top-bar zg-chrome" id="zgTopBar">
+              <button type="button" class="zg-icon-btn" id="btnZgBack" aria-label="Back">← Back</button>
+              <div class="zg-quiz-name" id="zgQuizName">Scan Papers</div>
+              <div class="zg-top-actions">
+                <button type="button" class="zg-icon-btn" id="btnZgTorch" style="display:none;" aria-label="Toggle Flash">⚡</button>
+                <button type="button" class="zg-icon-btn" id="btnZgGear" aria-label="Scanner Settings">⚙</button>
+              </div>
+            </div>
+            <!-- Gear Popover Menu (tucks away controls) -->
+            <div class="zg-gear-menu" id="zgGearMenu">
+              <div class="zg-gear-row">
+                <label for="zgChkAutoSnap"><input type="checkbox" id="zgChkAutoSnap" checked style="width:17px;height:17px;accent-color:#10b981;"> Auto-Snap</label>
+                <select id="zgSnapSpeed">
+                  <option value="2" selected>ZipGrade (0.4s)</option>
+                  <option value="4">Fast (0.7s)</option>
+                  <option value="6">Balanced (1.2s)</option>
+                  <option value="9">Careful (1.8s)</option>
+                </select>
+              </div>
+              <div class="zg-gear-row">
+                <span style="font-weight:700;">Auto-Off</span>
+                <select id="zgAutoOff">
+                  <option value="0">Never</option>
+                  <option value="60">1 min</option>
+                  <option value="120" selected>2 min</option>
+                  <option value="300">5 min</option>
+                </select>
+              </div>
+              <div>
+                <div style="font-size:11px;color:#94a3b8;font-weight:700;margin-bottom:5px;">Paper / Ink Mode</div>
+                <div class="zg-gear-btns">
+                  <button type="button" id="zgModeStandard" class="active">Standard</button>
+                  <button type="button" id="zgModePencil">Pencil / Newsprint</button>
+                </div>
+              </div>
+              <div class="zg-gear-row" id="zgCamSelectRow">
+                <span style="font-weight:700;">Camera</span>
+                <select id="zgCameraSelect"><option value="">Back Camera</option></select>
+              </div>
+              <button type="button" class="zg-gear-upload" id="btnZgUploadPhoto">📷 Upload Photo Instead</button>
+            </div>
+            <!-- Floating Rapid-Fire Score Banner -->
+            <div class="zg-score-banner" id="zgScoreBanner">
+              <div class="zg-score-info">
+                <div class="zg-score-name" id="zgScoreName">Student Name</div>
+                <div class="zg-score-meta" id="zgScoreMeta">0 / 0 (0%)</div>
+              </div>
+              <button type="button" class="zg-score-review-btn" id="btnZgBannerReview">Review</button>
+            </div>
+            <!-- Desktop Controls (hidden in mobile full-screen mode) -->
             <div class="cam-top-bar">
               <button type="button" class="btn btn-sm btn-primary" id="btnStartCam">Start Camera</button>
               <button type="button" class="btn btn-sm btn-danger" id="btnStopCam" disabled>Turn Off</button>
@@ -818,9 +1092,10 @@
             <div class="cam-autosnap-row">
               <label for="chkAutoSnap"><input type="checkbox" id="chkAutoSnap" checked> Auto-Snap</label>
               <select id="camSnapSpeed" style="width:auto;height:26px;font-size:11px;padding:0 4px;">
-                <option value="6" selected>Balanced (1.2s)</option>
-                <option value="9">Careful (1.8s)</option>
+                <option value="2" selected>ZipGrade (0.4s)</option>
                 <option value="4">Fast (0.7s)</option>
+                <option value="6">Balanced (1.2s)</option>
+                <option value="9">Careful (1.8s)</option>
               </select>
               <select id="camAutoOff" style="width:auto;height:26px;font-size:11px;padding:0 4px;">
                 <option value="0">Auto-off: Never</option>
@@ -837,12 +1112,19 @@
               <div class="cam-guide" id="camGuide" style="display:none;"></div>
               <div class="cam-status-pill" id="camStatusPill" style="display:none;">Align 4 black corner squares</div>
               <div class="cam-placeholder" id="camPlaceholder">Tap Start Camera to begin scanning.</div>
+              <div class="zg-shutter-flash" id="zgShutterFlash"></div>
+            </div>
+            <!-- ZipGrade Bottom Bar (Full-screen Mobile Mode) -->
+            <div class="zg-bottom-bar zg-chrome" id="zgBottomBar">
+              <button type="button" class="zg-thumb-btn" id="btnZgLastThumb" title="Review last scanned paper">Last</button>
+              <button type="button" class="zg-shutter-btn" id="btnZgShutter" aria-label="Capture Paper"><span></span></button>
+              <button type="button" class="zg-papers-pill" id="btnZgPapers">Papers (0)</button>
             </div>
             <div class="cam-preview-actions" id="camPreviewActions">
               <button type="button" class="btn btn-sm" id="btnCamReviewPaper" style="background:#0f172a;color:#fff;border-color:#0f172a;">Review Paper</button>
               <button type="button" class="btn btn-sm btn-primary" id="btnCamScanNext">Scan Next Paper</button>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-subtle);">
+            <div class="cam-meta-row" style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-subtle);">
               <span id="camStatus">Camera Off</span>
               <span id="camLockCount" style="font-weight:700;color:var(--text-muted);"></span>
             </div>
@@ -1746,6 +2028,7 @@
    * NAVIGATION
    * ========================================================================= */
   function showTopView(name) {
+    if (name !== "assessment") { if (typeof exitZgFullscreen === "function") exitZgFullscreen(); }
     if (cameraStream && name !== "assessment") stopCamera("left scanner");
     document.getElementById("viewHome").classList.toggle("active", name === "home");
     document.getElementById("viewRosters").classList.toggle("active", name === "rosters");
@@ -1766,7 +2049,10 @@
 
   function switchSubtab(sub) {
     if (sub === "all") { showTopView("home"); return; }
-    if (activeSubtab === "scan" && sub !== "scan" && cameraStream) stopCamera("tab switched");
+    if (activeSubtab === "scan" && sub !== "scan") {
+      if (typeof exitZgFullscreen === "function") exitZgFullscreen();
+      if (cameraStream) stopCamera("tab switched");
+    }
     activeSubtab = sub;
     refreshRostersFromBridge();
     document.querySelectorAll(".subtab").forEach(b => b.classList.toggle("active", b.dataset.sub === sub));
@@ -1776,7 +2062,12 @@
     if (sub === "overview") renderOverviewTab();
     if (sub === "sheet") renderSheetTab();
     if (sub === "key") renderKeyTab();
-    if (sub === "scan") renderScanTab();
+    if (sub === "scan") {
+      renderScanTab();
+      if (window.innerWidth <= 780 && typeof enterZgFullscreen === "function") {
+        enterZgFullscreen();
+      }
+    }
     if (sub === "results") renderResultsTab();
     updateSyncBanner();
   }
@@ -3133,7 +3424,7 @@
         }
       }
     }
-    return bestQuad ? { quad: bestQuad, score: bestScore } : null;
+    return bestQuad ? { quad: bestQuad, score: bestScore, candCount: cands.length } : { quad: null, score: 0, candCount: cands.length };
   }
 
   function detectCorners(c, opts) {
@@ -3152,15 +3443,17 @@
       : [baseTh, 90, 118, 148];
     const seen = new Set();
     let best = null;
+    let maxCandCount = 0;
     for (const th of thresholds) {
       const rt = Math.round(th / 6) * 6;
       if (seen.has(rt)) continue;
       seen.add(rt);
       const res = _detectCornersAtThresh(gray, dw, dh, th, true);
-      if (res && (!best || res.score > best.score)) best = res;
+      if (res && typeof res.candCount === "number" && res.candCount > maxCandCount) maxCandCount = res.candCount;
+      if (res && res.quad && (!best || res.score > best.score)) best = res;
       if (best && (opts && opts.fast)) break;
     }
-    if (!best) return { found: false, corners: defCorners(c.width, c.height) };
+    if (!best) return { found: false, partialCount: Math.min(3, maxCandCount), corners: defCorners(c.width, c.height) };
     return {
       found: true,
       corners: best.quad.map(p => ({ x: p.x / sc, y: p.y / sc }))
@@ -4066,6 +4359,18 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     if (ov) { const ctx = ov.getContext("2d"); ctx.clearRect(0, 0, ov.width, ov.height); }
   }
 
+  function drawCamBracket(ctx, x, y, dx, dy, len, color, lw) {
+    ctx.beginPath();
+    ctx.moveTo(x + dx * len, y);
+    ctx.lineTo(x, y);
+    ctx.lineTo(x, y + dy * len);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = lw;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+
   function drawCamOverlay(corners, vw, vh, steadyRatio, stateLabel, stateClass) {
     const ov = document.getElementById("camOverlay");
     const box = document.getElementById("cameraBox");
@@ -4075,11 +4380,12 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     if (ov.width !== cw || ov.height !== ch) { ov.width = cw; ov.height = ch; }
     const ctx = ov.getContext("2d");
     ctx.clearRect(0, 0, cw, ch);
+
     if (corners && corners.length === 4) {
       const mpts = corners.map(p => mapVideoToOverlay(p, vw, vh, cw, ch));
-      // Dim slightly outside the locked paper polygon
+      // Subtle dim outside the locked sheet
       ctx.save();
-      ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+      ctx.fillStyle = "rgba(15, 23, 42, 0.36)";
       ctx.beginPath(); ctx.rect(0, 0, cw, ch);
       ctx.moveTo(mpts[0].x, mpts[0].y);
       ctx.lineTo(mpts[3].x, mpts[3].y);
@@ -4088,21 +4394,67 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       ctx.closePath(); ctx.fill("evenodd");
       ctx.restore();
 
-      // Bright green locked polygon border
+      const col = steadyRatio >= 1 ? "#0ea5e9" : "#10b981";
       ctx.beginPath();
       mpts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
       ctx.closePath();
-      ctx.strokeStyle = steadyRatio >= 1 ? "#0ea5e9" : "#10b981";
+      ctx.strokeStyle = col;
       ctx.lineWidth = 3.5;
       ctx.stroke();
 
-      // Corner markers
+      // Green corner lock dots + subtle pulse ring when locked
+      const pulse = steadyRatio >= 0.4 ? (12 + Math.sin(Date.now() / 110) * 3.5) : 9;
       mpts.forEach(p => {
-        ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
-        ctx.fillStyle = steadyRatio >= 1 ? "#0ea5e9" : "#10b981"; ctx.fill();
-        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.beginPath(); ctx.arc(p.x, p.y, pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = steadyRatio >= 1 ? "rgba(14,165,233,0.55)" : "rgba(16,185,129,0.55)";
+        ctx.lineWidth = 2; ctx.stroke();
+        ctx.beginPath(); ctx.arc(p.x, p.y, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2; ctx.stroke();
       });
+
+      // Tiny progress bar along top edge while locking
+      if (steadyRatio > 0 && steadyRatio < 1) {
+        ctx.beginPath();
+        ctx.moveTo(mpts[0].x, mpts[0].y);
+        ctx.lineTo(mpts[0].x + (mpts[1].x - mpts[0].x) * steadyRatio, mpts[0].y + (mpts[1].y - mpts[0].y) * steadyRatio);
+        ctx.strokeStyle = "#fde68a";
+        ctx.lineWidth = 5;
+        ctx.lineCap = "round";
+        ctx.stroke();
+      }
+    } else {
+      // ZipGrade-style 4-corner target reticle matching portrait sheet aspect ratio (~0.74)
+      const isAmber = stateClass === "amber";
+      const isSnapped = stateClass === "snapped";
+      const bColor = isSnapped ? "#0ea5e9" : (isAmber ? "#f59e0b" : "rgba(255, 255, 255, 0.90)");
+      const padX = Math.max(22, cw * 0.08);
+      const topSafe = isZgFullscreenActive() ? 86 : 24;
+      const botSafe = isZgFullscreenActive() ? 132 : 46;
+      const availW = Math.max(120, cw - padX * 2);
+      const availH = Math.max(160, ch - topSafe - botSafe);
+      let rw = availW;
+      let rh = rw / 0.74;
+      if (rh > availH) { rh = availH; rw = rh * 0.74; }
+      const rx = (cw - rw) / 2;
+      const ry = topSafe + (availH - rh) / 2;
+      const blen = Math.max(24, Math.min(44, rw * 0.14));
+
+      // Subtle vignette outside target guide
+      ctx.save();
+      ctx.fillStyle = "rgba(0, 0, 0, 0.24)";
+      ctx.beginPath(); ctx.rect(0, 0, cw, ch);
+      ctx.rect(rx, ry, rw, rh);
+      ctx.fill("evenodd");
+      ctx.restore();
+
+      const lw = isAmber ? 4.5 : 3.8;
+      drawCamBracket(ctx, rx, ry, 1, 1, blen, bColor, lw);
+      drawCamBracket(ctx, rx + rw, ry, -1, 1, blen, bColor, lw);
+      drawCamBracket(ctx, rx + rw, ry + rh, -1, -1, blen, bColor, lw);
+      drawCamBracket(ctx, rx, ry + rh, 1, -1, blen, bColor, lw);
     }
+
     if (pill) {
       pill.textContent = stateLabel;
       pill.className = "cam-status-pill" + (stateClass ? " " + stateClass : "");
@@ -4149,18 +4501,170 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     if (actions) actions.classList.remove("active");
   }
 
+  let zgScoreBannerTimer = null;
+  let zgTorchOn = false;
+  let camSheetMustChange = false;
+  let camMissFramesAfterSnap = 0;
+
+  function isZgFullscreenActive() {
+    return document.body.classList.contains("zg-fullscreen-scan");
+  }
+
+  function triggerZgShutterFlash() {
+    const fl = document.getElementById("zgShutterFlash");
+    if (!fl) return;
+    fl.classList.add("flash");
+    requestAnimationFrame(() => requestAnimationFrame(() => fl.classList.remove("flash")));
+  }
+
+  function updateZgPapersCount(a) {
+    const btn = document.getElementById("btnZgPapers");
+    const n = (a && Array.isArray(a.scans)) ? a.scans.length : 0;
+    if (btn) btn.textContent = `Papers (${n})`;
+  }
+
+  function updateZgLastThumb(sc) {
+    const btn = document.getElementById("btnZgLastThumb");
+    if (!btn) return;
+    if (sc && sc.imgCanvas) {
+      try {
+        const t = document.createElement("canvas");
+        t.width = 96; t.height = 96;
+        const tctx = t.getContext("2d");
+        const asp = sc.imgCanvas.width / Math.max(1, sc.imgCanvas.height);
+        let sw = sc.imgCanvas.width, sh = sc.imgCanvas.height, sx = 0, sy = 0;
+        if (asp > 1) { sw = sh; sx = (sc.imgCanvas.width - sw) / 2; }
+        else { sh = sw; sy = (sc.imgCanvas.height - sh) / 2; }
+        tctx.drawImage(sc.imgCanvas, sx, sy, sw, sh, 0, 0, 96, 96);
+        btn.innerHTML = `<img src="${t.toDataURL("image/jpeg", 0.65)}" alt="Last scan">`;
+        return;
+      } catch (_) {}
+    }
+    btn.textContent = "Last";
+  }
+
+  function showZgScoreBanner(a, sc) {
+    const ban = document.getElementById("zgScoreBanner");
+    const nmEl = document.getElementById("zgScoreName");
+    const mtEl = document.getElementById("zgScoreMeta");
+    if (!ban || !a || !sc) return;
+    const r = scoreScan(sc, a);
+    const pct = r.max ? Math.round((r.total / r.max) * 100) : 0;
+    const matched = !!sc.studentName;
+    if (nmEl) nmEl.textContent = matched ? sc.studentName : "Needs Match";
+    if (mtEl) mtEl.textContent = `${r.total} / ${r.max} (${pct}%)`;
+    ban.classList.toggle("warn", !matched);
+    ban.classList.add("show");
+    clearTimeout(zgScoreBannerTimer);
+    zgScoreBannerTimer = setTimeout(() => ban.classList.remove("show"), 2600);
+  }
+
+  function syncZgGearFromDOM() {
+    const chk = document.getElementById("chkAutoSnap");
+    const zChk = document.getElementById("zgChkAutoSnap");
+    if (chk && zChk) zChk.checked = chk.checked;
+    const sp = document.getElementById("camSnapSpeed");
+    const zSp = document.getElementById("zgSnapSpeed");
+    if (sp && zSp) zSp.value = sp.value;
+    const ao = document.getElementById("camAutoOff");
+    const zAo = document.getElementById("zgAutoOff");
+    if (ao && zAo) zAo.value = ao.value;
+    const cs = document.getElementById("cameraSelect");
+    const zCs = document.getElementById("zgCameraSelect");
+    if (cs && zCs) zCs.innerHTML = cs.innerHTML || '<option value="">Back Camera</option>';
+    const isPencil = document.querySelector('[data-omr-mode="pencil"]')?.classList.contains("active");
+    document.getElementById("zgModeStandard")?.classList.toggle("active", !isPencil);
+    document.getElementById("zgModePencil")?.classList.toggle("active", !!isPencil);
+  }
+
+  function updateZgTorchButton() {
+    const btn = document.getElementById("btnZgTorch");
+    if (!btn) return;
+    let supported = false;
+    try {
+      const track = cameraStream && cameraStream.getVideoTracks ? cameraStream.getVideoTracks()[0] : null;
+      const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+      supported = !!(caps && caps.torch);
+    } catch (_) {}
+    btn.style.display = supported ? "inline-flex" : "none";
+    btn.classList.toggle("active", zgTorchOn && supported);
+  }
+
+  function enterZgFullscreen() {
+    const a = getActiveAssessment();
+    const mcBtn = document.getElementById("modeCameraBtn");
+    const mpBtn = document.getElementById("modePhotoBtn");
+    if (mcBtn && mpBtn) {
+      mcBtn.classList.add("active"); mpBtn.classList.remove("active");
+      document.getElementById("photoWrap").style.display = "none";
+      document.getElementById("camWrap").style.display = "flex";
+    }
+    const sub = document.getElementById("subScan");
+    if (sub) sub.classList.remove("mobile-reviewing");
+    document.body.classList.add("zg-fullscreen-scan");
+    const qn = document.getElementById("zgQuizName");
+    if (qn) qn.textContent = a ? (a.title || "Scan Papers") : "Scan Papers";
+    updateZgPapersCount(a);
+    syncZgGearFromDOM();
+    if (a && a.scans && a.scans.length) {
+      const last = a.scans.find(s => s.id === activeScanId) || a.scans[a.scans.length - 1];
+      updateZgLastThumb(last);
+    } else {
+      updateZgLastThumb(null);
+    }
+    startCamera();
+  }
+
+  function exitZgFullscreen() {
+    document.body.classList.remove("zg-fullscreen-scan");
+    document.getElementById("zgGearMenu")?.classList.remove("open");
+    document.getElementById("zgScoreBanner")?.classList.remove("show");
+    clearTimeout(zgScoreBannerTimer);
+    zgTorchOn = false;
+  }
+
+  function openMobilePaperReview() {
+    const a = getActiveAssessment();
+    const sc = a && a.scans && (a.scans.find(s => s.id === activeScanId) || a.scans[a.scans.length - 1]);
+    if (!sc) { showToast("No scanned paper yet."); return; }
+    activeScanId = sc.id;
+    exitZgFullscreen();
+    stopCamera("reviewing");
+    const sub = document.getElementById("subScan");
+    const titleEl = document.getElementById("mobileReviewTitle");
+    if (titleEl && sc && a) {
+      const r = scoreScan(sc, a);
+      titleEl.textContent = `${sc.studentName || "Needs Match"} • ${r.total}/${r.max}`;
+    }
+    if (sub) sub.classList.add("mobile-reviewing");
+    renderScanTab();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   function captureVideoFrame(preCorners) {
     const a = getActiveAssessment(), v = document.getElementById("cameraVideo");
     if (!a || !v || !v.videoWidth) return;
     const c = document.createElement("canvas");
     c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext("2d").drawImage(v, 0, 0);
-    // Process & crop paper, then pause camera and show ZipGrade-style preview with Review / Scan Next!
+    const rapidMode = isZgFullscreenActive();
     processScanCanvas(a, c, `Cam_${a.scans.length + 1}.jpg`, false, preCorners || null);
     const latestSc = a.scans && a.scans.find(s => s.id === activeScanId);
     if (latestSc) {
-      stopCamera("captured");
-      showCapturedPreviewInCamBox(a, latestSc);
+      updateZgPapersCount(a);
+      updateZgLastThumb(latestSc);
+      if (rapidMode) {
+        // ZipGrade rapid-fire mode: keep camera LIVE, flash + show floating score banner!
+        triggerZgShutterFlash();
+        showZgScoreBanner(a, latestSc);
+        camSheetMustChange = true;
+        camMissFramesAfterSnap = 0;
+        camSnapCooldownUntil = Date.now() + 2000;
+        resetCamTimer();
+      } else {
+        stopCamera("captured");
+        showCapturedPreviewInCamBox(a, latestSc);
+      }
     } else {
       resetCamTimer();
     }
@@ -4201,11 +4705,11 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     const autoSnapEl = document.getElementById("chkAutoSnap");
     const autoSnap = autoSnapEl ? autoSnapEl.checked : true;
     const speedEl = document.getElementById("camSnapSpeed");
-    const needed = speedEl ? Math.max(3, parseInt(speedEl.value, 10) || 6) : 6;
+    const needed = speedEl ? Math.max(2, parseInt(speedEl.value, 10) || 2) : 2;
     const lockEl = document.getElementById("camLockCount");
 
     if (now < camSnapCooldownUntil) {
-      drawCamOverlay(null, v.videoWidth, v.videoHeight, 0, "Snapped! Next sheet...", "snapped");
+      drawCamOverlay(null, v.videoWidth, v.videoHeight, 0, "Snapped! Slide next sheet...", "snapped");
       return;
     }
 
@@ -4258,19 +4762,34 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
         if (move < 0.016) camSteadyCount++; else camSteadyCount = 1;
         const ratio = Math.min(1, camSteadyCount / needed);
         if (lockEl) lockEl.textContent = `4/4 locked • sharp`;
+        if (camSheetMustChange && move < 0.045) {
+          // Wait for previous sheet to be moved out of view so it isn't double-scanned
+          drawCamOverlay(null, vw, vh, 0, "Slide next sheet into frame", "snapped");
+          return;
+        }
+        camSheetMustChange = false;
         if (autoSnap && camSteadyCount >= needed) {
           drawCamOverlay(fullCorners, vw, vh, 1, "Snapped!", "snapped");
           camSteadyCount = 0; camLastQuad = null;
-          camSnapCooldownUntil = now + 2600;
+          camSnapCooldownUntil = now + 2000;
           playSnapFeedback();
           captureVideoFrame(fullCorners);
         } else {
-          drawCamOverlay(fullCorners, vw, vh, ratio, autoSnap ? `Hold steady (${camSteadyCount}/${needed})...` : "Focused — tap Capture", "locked");
+          drawCamOverlay(fullCorners, vw, vh, ratio, autoSnap ? `Locked! Hold steady...` : "Locked — tap shutter", "locked");
         }
       } else {
         camSteadyCount = 0; camLastQuad = null;
+        if (camSheetMustChange) {
+          camMissFramesAfterSnap++;
+          if (camMissFramesAfterSnap >= 2) camSheetMustChange = false;
+        }
         if (lockEl) lockEl.textContent = "";
-        drawCamOverlay(null, vw, vh, 0, "Align 4 black corner squares", "");
+        const partial = det.partialCount || 0;
+        if (partial >= 2) {
+          drawCamOverlay(null, vw, vh, 0, `${partial}/4 corners — adjust angle`, "amber");
+        } else {
+          drawCamOverlay(null, vw, vh, 0, "Align 4 corner squares", "");
+        }
       }
     } finally {
       camDetectBusy = false;
@@ -4278,6 +4797,8 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   }
 
   function stopCamera(reason) {
+    zgTorchOn = false;
+    camSheetMustChange = false;
     if (camDetectTimer) { clearInterval(camDetectTimer); camDetectTimer = null; }
     if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
     clearTimeout(camIdleTimer);
@@ -4314,6 +4835,8 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       document.getElementById("btnCaptureCam").disabled = false;
       document.getElementById("btnStopCam").disabled = false;
       document.getElementById("camStatus").textContent = "Live • Scanning for corners";
+      zgTorchOn = false;
+      updateZgTorchButton();
       resetCamTimer();
       camDetectTimer = setInterval(runLiveDetectStep, 190);
     } catch (e) { document.getElementById("camPlaceholder").textContent = "Permission blocked — use Photo Drop."; }
@@ -4322,6 +4845,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("modeCameraBtn").addEventListener("click", () => { document.getElementById("modeCameraBtn").classList.add("active"); document.getElementById("modePhotoBtn").classList.remove("active"); document.getElementById("photoWrap").style.display = "none"; document.getElementById("camWrap").style.display = "flex"; });
   document.getElementById("btnStartCam").addEventListener("click", startCamera);
   document.getElementById("btnCamReviewPaper").addEventListener("click", () => {
+    exitZgFullscreen();
     const sub = document.getElementById("subScan");
     const a = getActiveAssessment();
     const sc = a && a.scans && a.scans.find(s => s.id === activeScanId);
@@ -4343,7 +4867,83 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("btnBackToScanner").addEventListener("click", () => {
     const sub = document.getElementById("subScan");
     if (sub) sub.classList.remove("mobile-reviewing");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (window.innerWidth <= 780) {
+      enterZgFullscreen();
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  });
+
+  // ZipGrade Full-Screen Controls Wiring (v1.1.0)
+  document.getElementById("btnZgBack")?.addEventListener("click", () => {
+    exitZgFullscreen();
+    stopCamera("back");
+    switchSubtab("results");
+  });
+  document.getElementById("btnZgPapers")?.addEventListener("click", () => {
+    exitZgFullscreen();
+    stopCamera("papers");
+    switchSubtab("results");
+  });
+  document.getElementById("btnZgShutter")?.addEventListener("click", () => {
+    if (!cameraStream) { startCamera(); return; }
+    playSnapFeedback();
+    captureVideoFrame(camLastQuad && camLastQuad.length === 4 ? camLastQuad : null);
+  });
+  document.getElementById("btnZgLastThumb")?.addEventListener("click", openMobilePaperReview);
+  document.getElementById("btnZgBannerReview")?.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    openMobilePaperReview();
+  });
+  document.getElementById("zgScoreBanner")?.addEventListener("click", openMobilePaperReview);
+  document.getElementById("btnZgGear")?.addEventListener("click", () => {
+    const menu = document.getElementById("zgGearMenu");
+    if (!menu) return;
+    syncZgGearFromDOM();
+    menu.classList.toggle("open");
+  });
+  document.getElementById("btnZgTorch")?.addEventListener("click", async () => {
+    const track = cameraStream && cameraStream.getVideoTracks ? cameraStream.getVideoTracks()[0] : null;
+    if (!track || !track.applyConstraints) return;
+    try {
+      zgTorchOn = !zgTorchOn;
+      await track.applyConstraints({ advanced: [{ torch: zgTorchOn }] });
+      updateZgTorchButton();
+    } catch (_) {
+      zgTorchOn = false;
+      updateZgTorchButton();
+      showToast("Flash/torch unavailable on this camera.");
+    }
+  });
+  document.getElementById("zgChkAutoSnap")?.addEventListener("change", (e) => {
+    const chk = document.getElementById("chkAutoSnap");
+    if (chk) chk.checked = e.target.checked;
+  });
+  document.getElementById("zgSnapSpeed")?.addEventListener("change", (e) => {
+    const sp = document.getElementById("camSnapSpeed");
+    if (sp) sp.value = e.target.value;
+  });
+  document.getElementById("zgAutoOff")?.addEventListener("change", (e) => {
+    const ao = document.getElementById("camAutoOff");
+    if (ao) ao.value = e.target.value;
+    resetCamTimer();
+  });
+  document.getElementById("zgCameraSelect")?.addEventListener("change", (e) => {
+    const cs = document.getElementById("cameraSelect");
+    if (cs) cs.value = e.target.value;
+    if (cameraStream) startCamera();
+  });
+  document.getElementById("zgModeStandard")?.addEventListener("click", () => {
+    document.querySelector('[data-omr-mode="standard"]')?.click();
+    syncZgGearFromDOM();
+  });
+  document.getElementById("zgModePencil")?.addEventListener("click", () => {
+    document.querySelector('[data-omr-mode="pencil"]')?.click();
+    syncZgGearFromDOM();
+  });
+  document.getElementById("btnZgUploadPhoto")?.addEventListener("click", () => {
+    document.getElementById("zgGearMenu")?.classList.remove("open");
+    document.getElementById("fileInputPhotos")?.click();
   });
   // Default to Live Camera mode on mobile / iPhone screens so scanning is 1 tap away!
   if (window.innerWidth <= 780) {
