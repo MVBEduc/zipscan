@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.0.2 — Offline-First OMR &amp; Sync</title>
+<title>ZipScan Mobile v1.0.3 — Offline-First OMR &amp; Sync</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -416,7 +416,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.0.2 • Mobile PWA (Auto-Snap Scanner)</p>
+      <p>v1.0.3 • Mobile PWA (Trash &amp; Auto-Snap Sync)</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -3329,7 +3329,7 @@
         idbDeleteScanImage(replaceId);
       }
       sc.hasSavedImg = true;
-      a.scans.unshift(sc); activeScanId = sc.id; editPinsMode = !det.found;
+      a.scans.unshift(sc); a._updatedAt = Date.now(); activeScanId = sc.id; editPinsMode = !det.found;
       idbSaveScanImage(a.id, sc);
       persist();
       if (!silent) {
@@ -5152,16 +5152,30 @@ async function runSync() {
       mergedClasses = Array.from(cMap.values());
     }
 
-    const mergedAssess = mergeAssessments(local.assessments || [], remoteAssess);
     const trashMap = new Map();
-    remoteTrash.forEach(t => trashMap.set(t.id, t));
-    (local.trash || []).forEach(t => trashMap.set(t.id, t));
+    if (!dirty) {
+      // When iPhone has no local pending edits, trust remote Trash (supports both Delete and Restore from MacBook)
+      remoteTrash.forEach(t => trashMap.set(t.id, t));
+    } else {
+      remoteTrash.forEach(t => trashMap.set(t.id, t));
+      (local.trash || []).forEach(t => trashMap.set(t.id, t));
+    }
     const mergedTrash = Array.from(trashMap.values());
+    const trashedIds = new Set(mergedTrash.map(t => t && t.id).filter(Boolean));
+
+    // Filter out trashed/deleted assessments so they never resurrect on iPhone or Firestore!
+    const rawMergedAssess = mergeAssessments(local.assessments || [], remoteAssess);
+    const mergedAssess = rawMergedAssess.filter(a => a && a.id && !trashedIds.has(a.id));
+
+    // Also remove any remote assessment doc that is now in Trash
+    for (const tid of trashedIds) {
+      try { await fsMod.deleteDoc(fsMod.doc(db, "users", uid, "assessments", tid)); } catch (_) {}
+    }
 
     const nowIso = new Date().toISOString();
     const nowMs = Date.now();
     await fsMod.setDoc(metaRef, { classes: mergedClasses, updatedAt: nowIso });
-    await fsMod.setDoc(trashRef, { items: mergedTrash, updatedAt: nowIso });
+    await fsMod.setDoc(trashRef, { items: mergedTrash.map(t => ({ ...t, scans: (t.scans || []).map(({ imgCanvas, _idbTried, ...r }) => r) })), updatedAt: nowIso });
     for (const a of mergedAssess) {
       const cleanA = { ...a, _updatedAt: a._updatedAt || nowMs, scans: (a.scans || []).map(({ imgCanvas, _idbTried, ...rest }) => rest) };
       await fsMod.setDoc(fsMod.doc(db, "users", uid, "assessments", a.id), cleanA);
