@@ -1,4 +1,4 @@
-const CACHE_NAME = "zipscan-pwa-v1.0.0";
+const CACHE_NAME = "zipscan-pwa-v1.0.2";
 const CORE_ASSETS = [
   "./",
   "./index.html",

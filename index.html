@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ZipScan Mobile v1.0.0 — Offline-First OMR &amp; Sync</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ZipScan Mobile v1.0.2 — Offline-First OMR &amp; Sync</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -319,6 +319,85 @@
   .sync-pill.busy { background:#dbeafe;border-color:#93c5fd;color:#1d4ed8; }
   .sync-dot { width:7px;height:7px;border-radius:50%;background:currentColor; }
 
+
+  /* Desktop defaults for extracted grid classes */
+  .roster-grid-layout { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 14px; }
+  .roster-add-row { display: grid; grid-template-columns: 2fr 1.2fr 1.3fr auto; gap: 8px; margin-bottom: 10px; align-items: end; }
+  .overview-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+
+
+  /* ZipGrade-style Live Camera Overlay & Auto-Snap (v1.0.2) */
+  .camera-box { position: relative; background: #0f172a; border-radius: var(--radius-sm); overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
+  .camera-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cam-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+  .cam-status-pill {
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.82); color: #f8fafc; font-size: 12px; font-weight: 700;
+    padding: 5px 12px; border-radius: 999px; white-space: nowrap; z-index: 3; pointer-events: none;
+    border: 1px solid rgba(255,255,255,0.18); backdrop-filter: blur(4px);
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .cam-status-pill.locked { background: rgba(16, 185, 129, 0.92); color: #fff; border-color: rgba(255,255,255,0.4); }
+  .cam-status-pill.snapped { background: rgba(14, 165, 233, 0.95); color: #fff; }
+  .cam-autosnap-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: var(--radius-sm);
+    font-size: 12px; font-weight: 600; color: var(--text-main);
+  }
+  .cam-autosnap-row label { display: flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; }
+  .cam-autosnap-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
+  #scanCanvas { touch-action: none; }
+  @media (max-width: 780px) {
+    .camera-box { aspect-ratio: 3/4; max-height: 62vh; }
+    .assess-subtabs {
+      display: flex; flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      gap: 2px; padding: 0 4px 2px; scrollbar-width: none;
+    }
+    .assess-subtabs::-webkit-scrollbar { display: none; }
+    .subtab {
+      flex: 0 0 auto; padding: 9px 10px; font-size: 12px; white-space: nowrap;
+    }
+    .roster-class-card, #rosterClassList button {
+      max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .btn-capture-hint { display: none; }
+  }
+
+  /* iPhone / Mobile PWA Responsive Layout (v1.0.1) */
+  .topbar {
+    padding-top: max(6px, env(safe-area-inset-top));
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+  .data-table-wrap { -webkit-overflow-scrolling: touch; }
+  @media (max-width: 780px) {
+    .container { padding: 12px 10px 40px; }
+    .topbar { gap: 6px; padding-bottom: 8px; }
+    .brand-text h1 { font-size: 13.5px; }
+    .brand-text p { font-size: 10px; }
+    .topbar-actions { width: 100%; justify-content: flex-start; gap: 5px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+    .topbar-actions .btn, .topbar-actions .sync-pill { flex-shrink: 0; font-size: 11.2px; height: 30px; padding: 0 9px; }
+    .home-header { flex-direction: column; align-items: stretch; gap: 8px; }
+    .home-header h2 { font-size: 17px; }
+    .filter-bar { flex-direction: column; align-items: stretch; }
+    .filter-bar input[type="text"] { max-width: 100% !important; }
+    .assess-grid { grid-template-columns: 1fr; }
+    .roster-grid-layout { grid-template-columns: 1fr; gap: 10px; }
+    #rosterClassList { flex-direction: row !important; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch; }
+    #rosterClassList .btn { width: auto !important; flex-shrink: 0; gap: 8px; }
+    .roster-add-row { grid-template-columns: 1fr; gap: 7px; }
+    .overview-two-col { grid-template-columns: 1fr; gap: 10px; }
+    .field-row { grid-template-columns: 1fr; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi-card strong { font-size: 18px; }
+    .card { padding: 12px; }
+    .card-header { flex-direction: column; align-items: stretch; gap: 8px; }
+    table.data-table { font-size: 11.5px; min-width: 480px; }
+    table.data-table th, table.data-table td { padding: 7px 8px; }
+    input[type="text"], input[type="number"], input[type="search"], input[type="password"], select, textarea { font-size: 16px; }
+    .modal { padding: 14px; max-height: 88vh; }
+    .modal-actions { flex-wrap: wrap; }
+  }
 </style>
 <style id="dynamicPageStyle">@page { size: 8.5in 13in; margin: 0; }</style>
 </head>
@@ -337,7 +416,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.0.0 • Mobile PWA (from v0.9.8)</p>
+      <p>v1.0.2 • Mobile PWA (Auto-Snap Scanner)</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -394,7 +473,7 @@
       </div>
     </div>
 
-    <div style="display:grid;grid-template-columns:280px minmax(0,1fr);gap:14px;">
+    <div class="roster-grid-layout">
       <div class="card" style="margin:0;">
         <h3 style="margin:0 0 10px;font-size:13.5px;">Classes</h3>
         <div id="rosterClassList" style="display:flex;flex-direction:column;gap:6px;"></div>
@@ -409,7 +488,7 @@
           <button type="button" class="btn btn-sm btn-danger" id="btnDeleteClass">Delete Class</button>
         </div>
 
-        <div class="field-row" style="grid-template-columns:2fr 1.2fr 1.3fr auto;margin-bottom:10px;align-items:end;">
+        <div class="roster-add-row">
           <div class="field"><label for="addStuName">Student Name</label><input type="text" id="addStuName" placeholder="LAST, First M."></div>
           <div class="field"><label for="addStuId10">10-Digit ID</label><input type="text" id="addStuId10" placeholder="2026100106"></div>
           <div class="field"><label for="addStuLrn12">12-Digit LRN</label><input type="text" id="addStuLrn12" placeholder="112456789067"></div>
@@ -451,12 +530,12 @@
       </div>
     </div>
     <div class="assess-subtabs" role="tablist">
-      <button type="button" class="subtab" data-sub="all" id="btnSubAllAssess">All Assessments</button>
-      <button type="button" class="subtab" data-sub="overview" id="btnSubOverview">Roster &amp; Progress</button>
+      <button type="button" class="subtab" data-sub="all" id="btnSubAllAssess">← All</button>
+      <button type="button" class="subtab" data-sub="overview" id="btnSubOverview">Overview</button>
       <button type="button" class="subtab" data-sub="sheet">Answer Sheet</button>
       <button type="button" class="subtab" data-sub="key">Answer Key</button>
       <button type="button" class="subtab" data-sub="scan">Scan Papers</button>
-      <button type="button" class="subtab" data-sub="results">Results &amp; Analysis</button>
+      <button type="button" class="subtab" data-sub="results">Results</button>
     </div>
   </div>
 
@@ -476,7 +555,7 @@
         <div class="kpi-card"><span>Class Mean / MPS</span><strong id="ovMps">—</strong><small>current average</small></div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px;">
+      <div class="overview-two-col">
         <div class="card" style="margin:0;">
           <h3 style="margin:0 0 10px;font-size:14px;">Assessment Details</h3>
           <div class="field" style="margin-bottom:8px;"><label for="ovTitleInput">Title</label><input type="text" id="ovTitleInput"></div>
@@ -689,26 +768,32 @@
             </div>
           </div>
           <div id="camWrap" style="display:none;flex-direction:column;gap:6px;">
-            <select id="cameraSelect"><option value="">Select camera (iPhone Continuity / Webcam)</option></select>
-            <div class="camera-box">
+            <select id="cameraSelect"><option value="">Select Camera</option></select>
+            <div class="camera-box" id="cameraBox">
               <video id="cameraVideo" autoplay playsinline muted style="display:none;"></video>
+              <canvas id="camOverlay" class="cam-overlay" style="display:none;"></canvas>
               <div class="cam-guide" id="camGuide" style="display:none;"></div>
-              <div class="cam-placeholder" id="camPlaceholder">Click Start Camera to connect.</div>
+              <div class="cam-status-pill" id="camStatusPill" style="display:none;">Align 4 black corner squares</div>
+              <div class="cam-placeholder" id="camPlaceholder">Tap Start Camera to begin scanning.</div>
             </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-subtle);">
-              <span id="camStatus">Camera Off</span>
-              <select id="camAutoOff" style="width:auto;height:24px;font-size:11px;padding:0 4px;">
+            <div class="cam-autosnap-row">
+              <label for="chkAutoSnap"><input type="checkbox" id="chkAutoSnap" checked> Auto-Snap &amp; Crop (ZipGrade mode)</label>
+              <select id="camAutoOff" style="width:auto;height:26px;font-size:11px;padding:0 4px;">
                 <option value="0">Auto-off: Never</option>
                 <option value="60">1 min</option>
                 <option value="120" selected>2 min</option>
                 <option value="300">5 min</option>
               </select>
             </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-subtle);">
+              <span id="camStatus">Camera Off</span>
+              <span id="camLockCount" style="font-weight:700;color:var(--text-muted);"></span>
+            </div>
             <div class="field-row">
               <button type="button" class="btn btn-sm" id="btnStartCam">Start Camera</button>
               <button type="button" class="btn btn-sm btn-danger" id="btnStopCam" disabled>Turn Off</button>
             </div>
-            <button type="button" class="btn btn-sm btn-primary" id="btnCaptureCam" disabled>Capture &amp; Grade (Spacebar)</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnCaptureCam" disabled>Capture &amp; Grade<span class="btn-capture-hint"> (Spacebar)</span></button>
           </div>
           <button type="button" class="btn btn-sm btn-primary" id="btnDemoScanOne">Run Demo Test Scan</button>
         </section>
@@ -2897,55 +2982,213 @@
     return th;
   }
   function defCorners(w, h) { return [{ x: w * 0.06, y: h * 0.05 }, { x: w * 0.94, y: h * 0.05 }, { x: w * 0.94, y: h * 0.95 }, { x: w * 0.06, y: h * 0.95 }]; }
-  function detectCorners(c) {
-    const sc = Math.min(1, 800 / Math.max(c.width, c.height)), dw = Math.round(c.width * sc), dh = Math.round(c.height * sc);
-    const off = document.createElement("canvas"); off.width = dw; off.height = dh; off.getContext("2d").drawImage(c, 0, 0, dw, dh);
-    const d = off.getContext("2d").getImageData(0, 0, dw, dh).data, gray = new Uint8Array(dw * dh);
-    for (let i = 0, j = 0; i < d.length; i += 4, j++) gray[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
-    const th = Math.min(145, otsu(gray)), bin = new Uint8Array(dw * dh); for (let i = 0; i < gray.length; i++) bin[i] = gray[i] < th ? 1 : 0;
+  function _detectCornersAtThresh(gray, dw, dh, th, allowLooseQuad) {
+    const bin = new Uint8Array(dw * dh);
+    for (let i = 0; i < gray.length; i++) bin[i] = gray[i] < th ? 1 : 0;
     const vis = new Uint8Array(dw * dh), stk = new Int32Array(dw * dh), cands = [];
-    for (let y = 1; y < dh - 1; y++) for (let x = 1; x < dw - 1; x++) {
+    const minArea = Math.max(12, Math.floor(dw * dh * 0.00009));
+    const maxArea = Math.floor(dw * dh * 0.022);
+    for (let y = 2; y < dh - 2; y++) for (let x = 2; x < dw - 2; x++) {
       const idx = y * dw + x; if (!bin[idx] || vis[idx]) continue;
       let sp = 0; stk[sp++] = idx; vis[idx] = 1; let area = 0, sx = 0, sy = 0, lx = x, hx = x, ly = y, hy = y;
       while (sp > 0) {
         const cur = stk[--sp], cy = Math.floor(cur / dw), cx = cur - cy * dw;
-        area++; sx += cx; sy += cy; if (cx < lx) lx = cx; if (cx > hx) hx = cx; if (cy < ly) ly = cy; if (cy > hy) hy = cy;
-        [cur - 1, cur + 1, cur - dw, cur + dw].forEach(nb => { if (nb >= 0 && nb < dw * dh && bin[nb] && !vis[nb]) { vis[nb] = 1; stk[sp++] = nb; } });
+        area++; sx += cx; sy += cy;
+        if (cx < lx) lx = cx; if (cx > hx) hx = cx;
+        if (cy < ly) ly = cy; if (cy > hy) hy = cy;
+        if (sp < stk.length - 4) {
+          const n1 = cur - 1, n2 = cur + 1, n3 = cur - dw, n4 = cur + dw;
+          if (n1 >= 0 && bin[n1] && !vis[n1]) { vis[n1] = 1; stk[sp++] = n1; }
+          if (n2 < dw * dh && bin[n2] && !vis[n2]) { vis[n2] = 1; stk[sp++] = n2; }
+          if (n3 >= 0 && bin[n3] && !vis[n3]) { vis[n3] = 1; stk[sp++] = n3; }
+          if (n4 < dw * dh && bin[n4] && !vis[n4]) { vis[n4] = 1; stk[sp++] = n4; }
+        }
       }
-      if (area < dw * dh * 0.00018 || area > dw * dh * 0.018) continue;
+      if (area < minArea || area > maxArea) continue;
+      // Ignore blobs touching the outer frame border (likely shadows/table edges)
+      if (lx <= 1 || ly <= 1 || hx >= dw - 2 || hy >= dh - 2) continue;
       const bw = hx - lx + 1, bh = hy - ly + 1, asp = bw / bh, fill = area / (bw * bh);
-      if (asp < 0.62 || asp > 1.55 || fill < 0.68) continue;
-      cands.push({ x: sx / area, y: sy / area, asp, fill, area });
+      if (asp < 0.60 || asp > 1.65 || fill < 0.66) continue;
+      // Check bright white-paper ring around the black square (eliminates floor grain & shadows!)
+      const pad = Math.max(2, Math.round(Math.max(bw, bh) * 0.55));
+      const rx0 = Math.max(0, lx - pad), rx1 = Math.min(dw - 1, hx + pad);
+      const ry0 = Math.max(0, ly - pad), ry1 = Math.min(dh - 1, hy + pad);
+      let rSum = 0, rCnt = 0;
+      for (let yy = ry0; yy <= ry1; yy += 2) {
+        for (let xx = rx0; xx <= rx1; xx += 2) {
+          if (xx >= lx - 1 && xx <= hx + 1 && yy >= ly - 1 && yy <= hy + 1) continue;
+          rSum += gray[yy * dw + xx]; rCnt++;
+        }
+      }
+      const ringMean = rCnt ? (rSum / rCnt) : 0;
+      // Estimate dark core mean inside bounding box
+      let cSum = 0, cCnt = 0;
+      for (let yy = ly; yy <= hy; yy += 2) {
+        for (let xx = lx; xx <= hx; xx += 2) {
+          cSum += gray[yy * dw + xx]; cCnt++;
+        }
+      }
+      const coreMean = cCnt ? (cSum / cCnt) : 255;
+      const contrast = ringMean - coreMean;
+      if (contrast < 38 || ringMean < 115) continue;
+      cands.push({ x: sx / area, y: sy / area, asp, fill, area, bw, bh, contrast, ringMean });
     }
-    if (cands.length < 3) return { found: false, corners: defCorners(c.width, c.height) };
-    const maxArea = Math.max(...cands.map(o => o.area));
-    const pickQ = (tx, ty, pred) => {
-      const pool = cands.filter(pred);
-      if (!pool.length) return null;
-      let b = null, bs = 1e9;
-      pool.forEach(o => {
-        const sizePen = (1 - Math.min(1, o.area / Math.max(1, maxArea))) * 55;
-        const fillPen = (1 - o.fill) * 140;
-        const aspPen = Math.abs(1 - o.asp) * 45;
-        const s = Math.hypot(o.x - tx, o.y - ty) + aspPen + fillPen + sizePen;
-        if (s < bs) { bs = s; b = o; }
-      });
-      return b;
-    };
-    let tl = pickQ(0, 0, o => o.x < dw * 0.42 && o.y < dh * 0.32);
-    let tr = pickQ(dw, 0, o => o.x > dw * 0.58 && o.y < dh * 0.32);
-    let bl = pickQ(0, dh, o => o.x < dw * 0.42 && o.y > dh * 0.68);
-    let br = pickQ(dw, dh, o => o.x > dw * 0.58 && o.y > dh * 0.68);
-    const foundCnt = [tl, tr, bl, br].filter(Boolean).length;
-    if (foundCnt < 3) return { found: false, corners: defCorners(c.width, c.height) };
-    // Parallelogram fallback when 1 real corner merged with dark table/border edge
-    if (!bl && tl && tr && br) bl = { x: tl.x + (br.x - tr.x), y: tl.y + (br.y - tr.y) };
-    else if (!br && tl && tr && bl) br = { x: tr.x + (bl.x - tl.x), y: tr.y + (bl.y - tl.y) };
-    else if (!tl && tr && bl && br) tl = { x: tr.x + (bl.x - br.x), y: tr.y + (bl.y - br.y) };
-    else if (!tr && tl && bl && br) tr = { x: tl.x + (br.x - bl.x), y: tl.y + (br.y - bl.y) };
-    if (!tl || !tr || !bl || !br) return { found: false, corners: defCorners(c.width, c.height) };
-    return { found: true, corners: [{ x: tl.x / sc, y: tl.y / sc }, { x: tr.x / sc, y: tr.y / sc }, { x: br.x / sc, y: br.y / sc }, { x: bl.x / sc, y: bl.y / sc }] };
+    if (cands.length < 4) return null;
+    // Try to pick the best 4 corners forming a valid paper rectangle
+    // Group by area similarity and pick extreme TL, TR, BR, BL using (x+y) and (x-y)
+    let bestQuad = null, bestScore = -1;
+    // Keep top candidates by score (solid square + high white-border contrast)
+    const ranked = cands.slice().sort((a, b) => (b.fill * b.contrast * Math.sqrt(b.area)) - (a.fill * a.contrast * Math.sqrt(a.area))).slice(0, 14);
+    for (let i = 0; i < ranked.length; i++) {
+      for (let j = i + 1; j < ranked.length; j++) {
+        for (let k = j + 1; k < ranked.length; k++) {
+          for (let l = k + 1; l < ranked.length; l++) {
+            const pts = [ranked[i], ranked[j], ranked[k], ranked[l]];
+            const areas = pts.map(p => p.area);
+            const aMin = Math.min(...areas), aMax = Math.max(...areas);
+            if (aMin / aMax < 0.35) continue; // fiducial squares on same sheet have similar size
+            // Assign TL, TR, BR, BL by sums/diffs
+            const bySum = pts.slice().sort((p, q) => (p.x + p.y) - (q.x + q.y));
+            const tl = bySum[0], br = bySum[3];
+            const rem = [bySum[1], bySum[2]].sort((p, q) => (p.x - p.y) - (q.x - q.y));
+            const bl = rem[0], tr = rem[1];
+            if (tr.x <= tl.x + 20 || br.x <= bl.x + 20 || bl.y <= tl.y + 20 || br.y <= tr.y + 20) continue;
+            const wTop = Math.hypot(tr.x - tl.x, tr.y - tl.y);
+            const wBot = Math.hypot(br.x - bl.x, br.y - bl.y);
+            const hL = Math.hypot(bl.x - tl.x, bl.y - tl.y);
+            const hR = Math.hypot(br.x - tr.x, br.y - tr.y);
+            const wAvg = (wTop + wBot) / 2, hAvg = (hL + hR) / 2;
+            const boxRatio = Math.min(wAvg, hAvg) / Math.max(wAvg, hAvg);
+            if (wAvg < dw * (allowLooseQuad ? 0.16 : 0.22) || hAvg < dh * (allowLooseQuad ? 0.20 : 0.24)) continue;
+            if (boxRatio < 0.38 || boxRatio > 0.92) continue;
+            const wSim = Math.min(wTop, wBot) / Math.max(wTop, wBot);
+            const hSim = Math.min(hL, hR) / Math.max(hL, hR);
+            if (wSim < 0.72 || hSim < 0.72) continue;
+            const avgContrast = (tl.contrast + tr.contrast + bl.contrast + br.contrast) / 4;
+            const avgFill = (tl.fill + tr.fill + bl.fill + br.fill) / 4;
+            const quadArea = wAvg * hAvg;
+            const score = avgContrast * avgFill * Math.pow(aMin / aMax, 0.5) * Math.pow(wSim * hSim, 0.8) * Math.sqrt(quadArea);
+            if (score > bestScore) {
+              bestScore = score;
+              bestQuad = [tl, tr, br, bl];
+            }
+          }
+        }
+      }
+    }
+    return bestQuad ? { quad: bestQuad, score: bestScore } : null;
   }
+
+  function detectCorners(c, opts) {
+    const maxDim = (opts && opts.fast) ? 420 : 760;
+    const sc = Math.min(1, maxDim / Math.max(c.width, c.height));
+    const dw = Math.round(c.width * sc), dh = Math.round(c.height * sc);
+    const off = document.createElement("canvas"); off.width = dw; off.height = dh;
+    const octx = off.getContext("2d", { willReadFrequently: true });
+    octx.drawImage(c, 0, 0, dw, dh);
+    const d = octx.getImageData(0, 0, dw, dh).data, gray = new Uint8Array(dw * dh);
+    for (let i = 0, j = 0; i < d.length; i += 4, j++) gray[j] = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+
+    const baseTh = Math.min(150, Math.max(60, otsu(gray)));
+    const thresholds = (opts && opts.fast)
+      ? [baseTh, 105, 135]
+      : [baseTh, 90, 118, 148];
+    const seen = new Set();
+    let best = null;
+    for (const th of thresholds) {
+      const rt = Math.round(th / 6) * 6;
+      if (seen.has(rt)) continue;
+      seen.add(rt);
+      const res = _detectCornersAtThresh(gray, dw, dh, th, true);
+      if (res && (!best || res.score > best.score)) best = res;
+      if (best && (opts && opts.fast)) break;
+    }
+    if (!best) return { found: false, corners: defCorners(c.width, c.height) };
+    return {
+      found: true,
+      corners: best.quad.map(p => ({ x: p.x / sc, y: p.y / sc }))
+    };
+  }
+
+  // Perspective-warp & tightly crop the sheet strictly inside the 4 black corners (with a tiny margin)
+  function warpQuadToCanvas(srcCanvas, corners, assessment) {
+    const { cardW, cardH, mode } = getCardDims(assessment);
+    const cl = computeCardLayout(assessment, cardW, cardH, mode);
+    const fids = cl.fiducials;
+    const fx0 = fids[0].x + fids[0].w / 2, fy0 = fids[0].y + fids[0].h / 2;
+    const fx1 = fids[1].x + fids[1].w / 2, fy1 = fids[1].y + fids[1].h / 2;
+    const fx2 = fids[2].x + fids[2].w / 2, fy2 = fids[2].y + fids[2].h / 2;
+    const fx3 = fids[3].x + fids[3].w / 2, fy3 = fids[3].y + fids[3].h / 2;
+    // Slight margin outside the 4 black squares so they stay cleanly visible in the cropped scan
+    const padX = Math.max(8, (fx1 - fx0) * 0.032);
+    const padY = Math.max(8, (fy3 - fy0) * 0.025);
+    const cropW = (fx1 - fx0) + padX * 2;
+    const cropH = (fy3 - fy0) + padY * 2;
+    const outW = 1020;
+    const outH = Math.round(outW * (cropH / cropW));
+
+    const srcCtx = srcCanvas.getContext("2d", { willReadFrequently: true });
+    const sw = srcCanvas.width, sh = srcCanvas.height;
+    const srcImg = srcCtx.getImageData(0, 0, sw, sh).data;
+    const dst = document.createElement("canvas");
+    dst.width = outW; dst.height = outH;
+    const dstCtx = dst.getContext("2d");
+    const dstImgData = dstCtx.createImageData(outW, outH);
+    const dd = dstImgData.data;
+
+    // Map normalized fiducial-square coords (0..1) -> source image coords
+    const proj = makeHomog(corners);
+    const uMin = -padX / (fx1 - fx0), uMax = 1 + padX / (fx1 - fx0);
+    const vMin = -padY / (fy3 - fy0), vMax = 1 + padY / (fy3 - fy0);
+    const uSpan = uMax - uMin, vSpan = vMax - vMin;
+
+    // Precompute projective matrix directly for fast inner loop
+    const [p0, p1, p2, p3] = corners;
+    const dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, sx = p0.x - p1.x + p2.x - p3.x;
+    const dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, sy = p0.y - p1.y + p2.y - p3.y;
+    const det = dx1 * dy2 - dx2 * dy1;
+    let g = 0, h = 0;
+    if (Math.abs(det) > 1e-6) { g = (sx * dy2 - sy * dx2) / det; h = (dx1 * sy - dy1 * sx) / det; }
+    const A = p1.x - p0.x + g * p1.x, B = p3.x - p0.x + h * p3.x, C = p0.x;
+    const D = p1.y - p0.y + g * p1.y, E = p3.y - p0.y + h * p3.y, F = p0.y;
+
+    for (let y = 0; y < outH; y++) {
+      const v = vMin + (y / (outH - 1)) * vSpan;
+      const Bv = B * v + C, Ev = E * v + F, hv = h * v + 1;
+      for (let x = 0; x < outW; x++) {
+        const u = uMin + (x / (outW - 1)) * uSpan;
+        const ww = g * u + hv;
+        const px = (A * u + Bv) / ww;
+        const py = (D * u + Ev) / ww;
+        const di = (y * outW + x) * 4;
+        if (px < 0 || py < 0 || px >= sw - 1 || py >= sh - 1) {
+          dd[di] = dd[di + 1] = dd[di + 2] = 255; dd[di + 3] = 255;
+          continue;
+        }
+        // Bilinear interpolation
+        const x0 = px | 0, y0 = py | 0, fx = px - x0, fy = py - y0;
+        const i00 = (y0 * sw + x0) * 4;
+        const i10 = i00 + 4;
+        const i01 = i00 + sw * 4;
+        const i11 = i01 + 4;
+        const w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+        dd[di]     = (srcImg[i00]     * w00 + srcImg[i10]     * w10 + srcImg[i01]     * w01 + srcImg[i11]     * w11) | 0;
+        dd[di + 1] = (srcImg[i00 + 1] * w00 + srcImg[i10 + 1] * w10 + srcImg[i01 + 1] * w01 + srcImg[i11 + 1] * w11) | 0;
+        dd[di + 2] = (srcImg[i00 + 2] * w00 + srcImg[i10 + 2] * w10 + srcImg[i01 + 2] * w01 + srcImg[i11 + 2] * w11) | 0;
+        dd[di + 3] = 255;
+      }
+    }
+    dstCtx.putImageData(dstImgData, 0, 0);
+
+    const newCorners = [
+      { x: ((0 - uMin) / uSpan) * (outW - 1), y: ((0 - vMin) / vSpan) * (outH - 1) },
+      { x: ((1 - uMin) / uSpan) * (outW - 1), y: ((0 - vMin) / vSpan) * (outH - 1) },
+      { x: ((1 - uMin) / uSpan) * (outW - 1), y: ((1 - vMin) / vSpan) * (outH - 1) },
+      { x: ((0 - uMin) / uSpan) * (outW - 1), y: ((1 - vMin) / vSpan) * (outH - 1) }
+    ];
+    return { canvas: dst, corners: newCorners };
+  }
+
   function makeHomog(q) {
     const [p0, p1, p2, p3] = q, dx1 = p1.x - p2.x, dx2 = p3.x - p2.x, sx = p0.x - p1.x + p2.x - p3.x, dy1 = p1.y - p2.y, dy2 = p3.y - p2.y, sy = p0.y - p1.y + p2.y - p3.y, det = dx1 * dy2 - dx2 * dy1;
     let g = 0, h = 0; if (Math.abs(det) > 1e-6) { g = (sx * dy2 - sy * dx2) / det; h = (dx1 * sy - dy1 * sx) / det; }
@@ -3059,12 +3302,23 @@
     return { id, set, mc: mcRes.ans, mcMeta: mcRes.meta, tf: tfRes.ans, tfMeta: tfRes.meta, idOv };
   }
 
-  function processScanCanvas(a, imgCanvas, filename, silent) {
-    const det = detectCorners(imgCanvas), omr = readOMR(imgCanvas, a, det.corners, sensitivity);
+  function processScanCanvas(a, imgCanvas, filename, silent, preDetectedCorners) {
+    const det = (Array.isArray(preDetectedCorners) && preDetectedCorners.length === 4)
+      ? { found: true, corners: preDetectedCorners }
+      : detectCorners(imgCanvas);
+    let finalCanvas = imgCanvas, finalCorners = det.corners;
+    if (det.found) {
+      try {
+        const warped = warpQuadToCanvas(imgCanvas, det.corners, a);
+        finalCanvas = warped.canvas;
+        finalCorners = warped.corners;
+      } catch (e) { console.warn("Warp fallback to raw canvas:", e); }
+    }
+    const omr = readOMR(finalCanvas, a, finalCorners, sensitivity);
     const matched = findAssignedStudentById(a, omr.id);
     const sc = {
       id: "sc_" + Date.now() + "_" + Math.floor(Math.random() * 9999),
-      filename, imgCanvas, origW: imgCanvas.width, origH: imgCanvas.height, cornersFound: det.found, corners: det.corners,
+      filename, imgCanvas: finalCanvas, origW: finalCanvas.width, origH: finalCanvas.height, cornersFound: det.found, corners: finalCorners,
       rawId: omr.id, studentIdMatched: matched ? matched.id : "", studentName: matched ? matched.name : "",
       set: omr.set, mc: omr.mc, mcMeta: omr.mcMeta, tf: omr.tf, tfMeta: omr.tfMeta, idOv: omr.idOv,
       writtenScores: {}, aiFeedback: {}
@@ -3634,12 +3888,169 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     });
   }
 
-  // Camera + Auto-Off + Spacebar
+  // Camera + ZipGrade-Style Live 4-Corner Auto-Snap + Auto-Off + Spacebar
+  let camDetectTimer = null;
+  let camSteadyCount = 0;
+  let camLastQuad = null;
+  let camSnapCooldownUntil = 0;
+  let camDetectBusy = false;
+
+  function playSnapFeedback() {
+    try { if (navigator.vibrate) navigator.vibrate(40); } catch (_) {}
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ac = new AC();
+      const osc = ac.createOscillator(), gain = ac.createGain();
+      osc.type = "sine"; osc.frequency.value = 1100;
+      gain.gain.setValueAtTime(0.08, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.09);
+      osc.connect(gain); gain.connect(ac.destination);
+      osc.start(); osc.stop(ac.currentTime + 0.09);
+      setTimeout(() => { try { ac.close(); } catch (_) {} }, 180);
+    } catch (_) {}
+  }
+
+  function mapVideoToOverlay(pt, vw, vh, cw, ch) {
+    // Matches CSS object-fit: cover on #cameraVideo
+    const vAsp = vw / vh, cAsp = cw / ch;
+    let drawW, drawH, offX, offY;
+    if (vAsp > cAsp) {
+      drawH = ch; drawW = ch * vAsp; offX = (cw - drawW) / 2; offY = 0;
+    } else {
+      drawW = cw; drawH = cw / vAsp; offX = 0; offY = (ch - drawH) / 2;
+    }
+    return { x: offX + (pt.x / vw) * drawW, y: offY + (pt.y / vh) * drawH };
+  }
+
+  function clearCamOverlay() {
+    const ov = document.getElementById("camOverlay");
+    if (ov) { const ctx = ov.getContext("2d"); ctx.clearRect(0, 0, ov.width, ov.height); }
+  }
+
+  function drawCamOverlay(corners, vw, vh, steadyRatio, stateLabel, stateClass) {
+    const ov = document.getElementById("camOverlay");
+    const box = document.getElementById("cameraBox");
+    const pill = document.getElementById("camStatusPill");
+    if (!ov || !box) return;
+    const cw = box.clientWidth || 320, ch = box.clientHeight || 420;
+    if (ov.width !== cw || ov.height !== ch) { ov.width = cw; ov.height = ch; }
+    const ctx = ov.getContext("2d");
+    ctx.clearRect(0, 0, cw, ch);
+    if (corners && corners.length === 4) {
+      const mpts = corners.map(p => mapVideoToOverlay(p, vw, vh, cw, ch));
+      // Dim slightly outside the locked paper polygon
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 23, 42, 0.35)";
+      ctx.beginPath(); ctx.rect(0, 0, cw, ch);
+      ctx.moveTo(mpts[0].x, mpts[0].y);
+      ctx.lineTo(mpts[3].x, mpts[3].y);
+      ctx.lineTo(mpts[2].x, mpts[2].y);
+      ctx.lineTo(mpts[1].x, mpts[1].y);
+      ctx.closePath(); ctx.fill("evenodd");
+      ctx.restore();
+
+      // Bright green locked polygon border
+      ctx.beginPath();
+      mpts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));
+      ctx.closePath();
+      ctx.strokeStyle = steadyRatio >= 1 ? "#0ea5e9" : "#10b981";
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      // Corner markers
+      mpts.forEach(p => {
+        ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = steadyRatio >= 1 ? "#0ea5e9" : "#10b981"; ctx.fill();
+        ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5; ctx.stroke();
+      });
+    }
+    if (pill) {
+      pill.textContent = stateLabel;
+      pill.className = "cam-status-pill" + (stateClass ? " " + stateClass : "");
+    }
+  }
+
+  function quadMotionDist(q1, q2, vw) {
+    if (!q1 || !q2) return 9999;
+    let sum = 0;
+    for (let i = 0; i < 4; i++) sum += Math.hypot(q1[i].x - q2[i].x, q1[i].y - q2[i].y);
+    return (sum / 4) / Math.max(1, vw);
+  }
+
+  function captureVideoFrame(preCorners) {
+    const a = getActiveAssessment(), v = document.getElementById("cameraVideo");
+    if (!a || !v || !v.videoWidth) return;
+    const c = document.createElement("canvas");
+    c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext("2d").drawImage(v, 0, 0);
+    // Run full-res corner detect if not pre-supplied
+    processScanCanvas(a, c, `Cam_${a.scans.length + 1}.jpg`, false, preCorners || null);
+    resetCamTimer();
+  }
+
+  function runLiveDetectStep() {
+    if (!cameraStream || camDetectBusy) return;
+    const v = document.getElementById("cameraVideo");
+    if (!v || !v.videoWidth || v.readyState < 2) return;
+    const now = Date.now();
+    const autoSnapEl = document.getElementById("chkAutoSnap");
+    const autoSnap = autoSnapEl ? autoSnapEl.checked : true;
+    const lockEl = document.getElementById("camLockCount");
+
+    if (now < camSnapCooldownUntil) {
+      drawCamOverlay(null, v.videoWidth, v.videoHeight, 0, "Snapped! Next sheet...", "snapped");
+      return;
+    }
+
+    camDetectBusy = true;
+    try {
+      const vw = v.videoWidth, vh = v.videoHeight;
+      const tmp = document.createElement("canvas");
+      const ds = Math.min(1, 420 / Math.max(vw, vh));
+      tmp.width = Math.round(vw * ds); tmp.height = Math.round(vh * ds);
+      tmp.getContext("2d").drawImage(v, 0, 0, tmp.width, tmp.height);
+      const det = detectCorners(tmp, { fast: true });
+      if (det.found) {
+        const fullCorners = det.corners.map(p => ({ x: p.x / ds, y: p.y / ds }));
+        const move = quadMotionDist(camLastQuad, fullCorners, vw);
+        camLastQuad = fullCorners;
+        if (move < 0.032) camSteadyCount++; else camSteadyCount = 1;
+        const needed = 3;
+        const ratio = Math.min(1, camSteadyCount / needed);
+        if (lockEl) lockEl.textContent = "4/4 corners locked";
+        if (autoSnap && camSteadyCount >= needed) {
+          drawCamOverlay(fullCorners, vw, vh, 1, "Snapped!", "snapped");
+          camSteadyCount = 0; camLastQuad = null;
+          camSnapCooldownUntil = now + 2400;
+          playSnapFeedback();
+          captureVideoFrame(fullCorners);
+        } else {
+          drawCamOverlay(fullCorners, vw, vh, ratio, autoSnap ? `Hold steady (${camSteadyCount}/${needed})...` : "4 corners locked — tap Capture", "locked");
+        }
+      } else {
+        camSteadyCount = 0; camLastQuad = null;
+        if (lockEl) lockEl.textContent = "";
+        drawCamOverlay(null, vw, vh, 0, "Align 4 black corner squares", "");
+      }
+    } finally {
+      camDetectBusy = false;
+    }
+  }
+
   function stopCamera(reason) {
+    if (camDetectTimer) { clearInterval(camDetectTimer); camDetectTimer = null; }
     if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
     clearTimeout(camIdleTimer);
-    document.getElementById("cameraVideo").style.display = "none"; document.getElementById("camGuide").style.display = "none"; document.getElementById("camPlaceholder").style.display = "block";
-    document.getElementById("btnCaptureCam").disabled = true; document.getElementById("btnStopCam").disabled = true;
+    camSteadyCount = 0; camLastQuad = null;
+    document.getElementById("cameraVideo").style.display = "none";
+    const ov = document.getElementById("camOverlay"); if (ov) { ov.style.display = "none"; clearCamOverlay(); }
+    const pill = document.getElementById("camStatusPill"); if (pill) pill.style.display = "none";
+    const lockEl = document.getElementById("camLockCount"); if (lockEl) lockEl.textContent = "";
+    document.getElementById("camGuide").style.display = "none";
+    document.getElementById("camPlaceholder").style.display = "block";
+    document.getElementById("btnCaptureCam").disabled = true;
+    document.getElementById("btnStopCam").disabled = true;
     document.getElementById("camStatus").textContent = reason ? `Off (${reason})` : "Camera Off";
   }
   function resetCamTimer() {
@@ -3650,11 +4061,22 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { document.getElementById("camPlaceholder").textContent = "Camera unavailable — use Photo Drop."; return; }
     try {
       stopCamera(); const id = document.getElementById("cameraSelect").value;
-      cameraStream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id }, width: { ideal: 1920 } } : { facingMode: "environment" } });
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: id
+          ? { deviceId: { exact: id }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+          : { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+        audio: false
+      });
       const v = document.getElementById("cameraVideo"); v.srcObject = cameraStream; v.style.display = "block";
-      document.getElementById("camGuide").style.display = "block"; document.getElementById("camPlaceholder").style.display = "none";
-      document.getElementById("btnCaptureCam").disabled = false; document.getElementById("btnStopCam").disabled = false; document.getElementById("camStatus").textContent = "Live";
+      const ov = document.getElementById("camOverlay"); if (ov) ov.style.display = "block";
+      const pill = document.getElementById("camStatusPill"); if (pill) { pill.style.display = "block"; pill.textContent = "Align 4 black corner squares"; pill.className = "cam-status-pill"; }
+      document.getElementById("camGuide").style.display = "none";
+      document.getElementById("camPlaceholder").style.display = "none";
+      document.getElementById("btnCaptureCam").disabled = false;
+      document.getElementById("btnStopCam").disabled = false;
+      document.getElementById("camStatus").textContent = "Live • Scanning for corners";
       resetCamTimer();
+      camDetectTimer = setInterval(runLiveDetectStep, 190);
     } catch (e) { document.getElementById("camPlaceholder").textContent = "Permission blocked — use Photo Drop."; }
   }
   document.getElementById("modePhotoBtn").addEventListener("click", () => { document.getElementById("modePhotoBtn").classList.add("active"); document.getElementById("modeCameraBtn").classList.remove("active"); document.getElementById("photoWrap").style.display = "block"; document.getElementById("camWrap").style.display = "none"; stopCamera(); });
@@ -3662,27 +4084,70 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("btnStartCam").addEventListener("click", startCamera);
   document.getElementById("btnStopCam").addEventListener("click", () => stopCamera("manual"));
   document.getElementById("btnCaptureCam").addEventListener("click", () => {
-    const a = getActiveAssessment(), v = document.getElementById("cameraVideo"); if (!a || !v.videoWidth) return;
-    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d").drawImage(v, 0, 0);
-    processScanCanvas(a, c, `Cam_${a.scans.length + 1}.png`, false); resetCamTimer();
+    captureVideoFrame(camLastQuad && camLastQuad.length === 4 ? camLastQuad : null);
   });
   window.addEventListener("keydown", e => {
     if (activeSubtab === "scan" && cameraStream && e.code === "Space" && !["INPUT","TEXTAREA","SELECT"].includes(e.target.tagName)) { e.preventDefault(); document.getElementById("btnCaptureCam").click(); }
   });
 
-  // Draggable Corner Pins
+  // Draggable Corner Pins (Pointer + Touch friendly for iPhone!)
   const scCvs = document.getElementById("scanCanvas");
-  const getCvsPos = ev => { const r = scCvs.getBoundingClientRect(), cx = ev.touches ? ev.touches[0].clientX : ev.clientX, cy = ev.touches ? ev.touches[0].clientY : ev.clientY; return { x: (cx - r.left) * (scCvs.width / r.width), y: (cy - r.top) * (scCvs.height / r.height) }; };
-  scCvs.addEventListener("mousedown", ev => { if (!editPinsMode) return; const a = getActiveAssessment(), sc = a && a.scans.find(s => s.id === activeScanId); if (!sc) return; const p = getCvsPos(ev); sc.corners.forEach((pt, i) => { if (Math.hypot(pt.x - p.x, pt.y - p.y) < scCvs.width * 0.05) draggingPinIdx = i; }); });
-  window.addEventListener("mousemove", ev => { if (draggingPinIdx < 0 || !editPinsMode) return; const a = getActiveAssessment(), sc = a && a.scans.find(s => s.id === activeScanId); if (!sc) return; sc.corners[draggingPinIdx] = getCvsPos(ev); renderScanTab(); });
-  window.addEventListener("mouseup", () => draggingPinIdx = -1);
+  const getCvsPos = ev => {
+    const r = scCvs.getBoundingClientRect();
+    const src = (ev.touches && ev.touches[0]) ? ev.touches[0] : ((ev.changedTouches && ev.changedTouches[0]) ? ev.changedTouches[0] : ev);
+    return {
+      x: Math.max(0, Math.min(scCvs.width, (src.clientX - r.left) * (scCvs.width / r.width))),
+      y: Math.max(0, Math.min(scCvs.height, (src.clientY - r.top) * (scCvs.height / r.height)))
+    };
+  };
+  const startPinDrag = ev => {
+    if (!editPinsMode) return;
+    const a = getActiveAssessment(), sc = a && a.scans.find(s => s.id === activeScanId);
+    if (!sc) return;
+    const p = getCvsPos(ev);
+    let bestI = -1, bestD = scCvs.width * 0.10;
+    sc.corners.forEach((pt, i) => {
+      const d = Math.hypot(pt.x - p.x, pt.y - p.y);
+      if (d < bestD) { bestD = d; bestI = i; }
+    });
+    if (bestI >= 0) { draggingPinIdx = bestI; if (ev.cancelable) ev.preventDefault(); }
+  };
+  const movePinDrag = ev => {
+    if (draggingPinIdx < 0 || !editPinsMode) return;
+    const a = getActiveAssessment(), sc = a && a.scans.find(s => s.id === activeScanId);
+    if (!sc) return;
+    if (ev.cancelable) ev.preventDefault();
+    sc.corners[draggingPinIdx] = getCvsPos(ev);
+    renderScanTab();
+  };
+  const endPinDrag = () => { draggingPinIdx = -1; };
+  scCvs.addEventListener("pointerdown", startPinDrag);
+  window.addEventListener("pointermove", movePinDrag);
+  window.addEventListener("pointerup", endPinDrag);
+  window.addEventListener("pointercancel", endPinDrag);
+  scCvs.addEventListener("touchstart", startPinDrag, { passive: false });
+  scCvs.addEventListener("touchmove", movePinDrag, { passive: false });
+  window.addEventListener("touchend", endPinDrag);
+
   document.getElementById("btnTogglePins").addEventListener("click", () => { editPinsMode = !editPinsMode; renderScanTab(); });
   document.getElementById("btnRescanPins").addEventListener("click", () => {
     const a = getActiveAssessment(), sc = a && a.scans.find(s => s.id === activeScanId); if (!sc) return;
+    // Also warp & tightly crop the image to the adjusted corners on Re-Scan!
+    if (sc.imgCanvas && sc.corners && sc.corners.length === 4) {
+      try {
+        const warped = warpQuadToCanvas(sc.imgCanvas, sc.corners, a);
+        sc.imgCanvas = warped.canvas;
+        sc.origW = warped.canvas.width;
+        sc.origH = warped.canvas.height;
+        sc.corners = warped.corners;
+        sc.cornersFound = true;
+        idbSaveScanImage(a.id, sc);
+      } catch (e) { console.warn("Re-scan warp failed:", e); }
+    }
     const omr = readOMR(sc.imgCanvas, a, sc.corners, sensitivity);
     sc.rawId = omr.id; sc.set = omr.set; sc.mc = omr.mc; sc.mcMeta = omr.mcMeta; sc.tf = omr.tf; sc.tfMeta = omr.tfMeta; sc.idOv = omr.idOv;
     const m = findAssignedStudentById(a, omr.id); if (m) { sc.studentIdMatched = m.id; sc.studentName = m.name; }
-    editPinsMode = false; persist(); renderScanTab(); showToast("Re-scanned!");
+    editPinsMode = false; persist(); renderScanTab(); showToast("Cropped & re-scanned!");
   });
 
   /* =========================================================================
