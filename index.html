@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.2.0 — ZipGrade Companion</title>
+<title>ZipScan Mobile v1.2.1 — ZipGrade Companion</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -940,7 +940,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.2.0 • Mobile ZipGrade Companion</p>
+      <p>v1.2.1 • Mobile ZipGrade Companion</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -2445,7 +2445,7 @@
     const a = getActiveAssessment();
     if (a && !getAvailableSets(a).includes(activeSetKey)) activeSetKey = "A";
     showTopView("assessment");
-    if (window.innerWidth <= 780 && !subtab) {
+    if (window.innerWidth <= 780 && (!subtab || subtab === "overview")) {
       openZgQuizMenu();
     }
   }
@@ -2462,7 +2462,13 @@
     ["overview", "sheet", "key", "scan", "results"].forEach(s => {
       document.getElementById("sub" + s.charAt(0).toUpperCase() + s.slice(1)).classList.toggle("active", s === sub);
     });
-    if (sub === "overview") renderOverviewTab();
+    if (sub === "overview") {
+      if (window.innerWidth <= 780 && typeof openZgQuizMenu === "function") {
+        openZgQuizMenu();
+        return;
+      }
+      renderOverviewTab();
+    }
     if (sub === "sheet") renderSheetTab();
     if (sub === "key") {
       renderKeyTab();
