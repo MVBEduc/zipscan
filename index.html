@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.0.5 — Offline-First OMR &amp; Sync</title>
+<title>ZipScan Mobile v1.0.6 — Offline-First OMR &amp; Sync</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -326,6 +326,48 @@
   .overview-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
 
 
+  /* ZipGrade-style Scanner Flow & Zero-Scroll Mobile View (v1.0.6) */
+  .cam-top-bar {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    padding: 4px 0;
+  }
+  .cam-top-bar .btn { flex: 1; min-width: 78px; white-space: nowrap; }
+  .cam-preview-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; background: #0f172a; z-index: 4; display: none;
+  }
+  .cam-preview-badge {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.88); color: #f8fafc; font-size: 12.5px; font-weight: 800;
+    padding: 6px 14px; border-radius: 999px; white-space: nowrap; max-width: 92%;
+    overflow: hidden; text-overflow: ellipsis; z-index: 5; display: none;
+    border: 1.5px solid rgba(255,255,255,0.28); backdrop-filter: blur(4px);
+  }
+  .cam-preview-badge.ok { background: rgba(16, 185, 129, 0.94); color: #fff; }
+  .cam-preview-badge.warn { background: rgba(245, 158, 11, 0.94); color: #0f172a; }
+  .cam-preview-actions {
+    display: none; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .cam-preview-actions.active { display: grid; }
+  .cam-preview-actions .btn {
+    height: 44px; font-size: 13.5px; font-weight: 800; justify-content: center;
+  }
+  .mobile-review-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; background: #0f172a; color: #f8fafc;
+    border-radius: var(--radius-sm); margin-bottom: 8px;
+  }
+  .mobile-review-bar strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 780px) {
+    .camera-box { aspect-ratio: 3/4; max-height: calc(100svh - 285px); min-height: 290px; }
+    #subScan.mobile-reviewing .ws-scan > aside.sidebar:first-child { display: none !important; }
+    #subScan.mobile-reviewing .mobile-review-bar { display: flex !important; }
+    #subScan:not(.mobile-reviewing) .ws-scan > .scan-stage-wrap,
+    #subScan:not(.mobile-reviewing) .ws-scan > aside.sidebar-right { margin-top: 8px; }
+    .cam-autosnap-row { padding: 5px 6px; font-size: 11.5px; }
+    #camSnapSpeed, #camAutoOff { font-size: 11px !important; height: 28px !important; }
+  }
+
   /* ZipGrade-style Live Camera Overlay & Auto-Snap (v1.0.2) */
   .camera-box { position: relative; background: #0f172a; border-radius: var(--radius-sm); overflow: hidden; aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; }
   .camera-box video { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -416,7 +458,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.0.5 • Mobile PWA (Flatbed Pencil &amp; Focus Lock)</p>
+      <p>v1.0.6 • Mobile PWA (ZipGrade Flow)</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -768,13 +810,10 @@
             </div>
           </div>
           <div id="camWrap" style="display:none;flex-direction:column;gap:6px;">
-            <select id="cameraSelect"><option value="">Select Camera</option></select>
-            <div class="camera-box" id="cameraBox">
-              <video id="cameraVideo" autoplay playsinline muted style="display:none;"></video>
-              <canvas id="camOverlay" class="cam-overlay" style="display:none;"></canvas>
-              <div class="cam-guide" id="camGuide" style="display:none;"></div>
-              <div class="cam-status-pill" id="camStatusPill" style="display:none;">Align 4 black corner squares</div>
-              <div class="cam-placeholder" id="camPlaceholder">Tap Start Camera to begin scanning.</div>
+            <div class="cam-top-bar">
+              <button type="button" class="btn btn-sm btn-primary" id="btnStartCam">Start Camera</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btnStopCam" disabled>Turn Off</button>
+              <button type="button" class="btn btn-sm" id="btnCaptureCam" disabled>Capture<span class="btn-capture-hint"> (Space)</span></button>
             </div>
             <div class="cam-autosnap-row">
               <label for="chkAutoSnap"><input type="checkbox" id="chkAutoSnap" checked> Auto-Snap</label>
@@ -790,15 +829,24 @@
                 <option value="300">5 min</option>
               </select>
             </div>
+            <div class="camera-box" id="cameraBox">
+              <video id="cameraVideo" autoplay playsinline muted style="display:none;"></video>
+              <canvas id="camOverlay" class="cam-overlay" style="display:none;"></canvas>
+              <canvas id="camPreviewCanvas" class="cam-preview-canvas"></canvas>
+              <div class="cam-preview-badge" id="camPreviewBadge"></div>
+              <div class="cam-guide" id="camGuide" style="display:none;"></div>
+              <div class="cam-status-pill" id="camStatusPill" style="display:none;">Align 4 black corner squares</div>
+              <div class="cam-placeholder" id="camPlaceholder">Tap Start Camera to begin scanning.</div>
+            </div>
+            <div class="cam-preview-actions" id="camPreviewActions">
+              <button type="button" class="btn btn-sm" id="btnCamReviewPaper" style="background:#0f172a;color:#fff;border-color:#0f172a;">Review Paper</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnCamScanNext">Scan Next Paper</button>
+            </div>
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-subtle);">
               <span id="camStatus">Camera Off</span>
               <span id="camLockCount" style="font-weight:700;color:var(--text-muted);"></span>
             </div>
-            <div class="field-row">
-              <button type="button" class="btn btn-sm" id="btnStartCam">Start Camera</button>
-              <button type="button" class="btn btn-sm btn-danger" id="btnStopCam" disabled>Turn Off</button>
-            </div>
-            <button type="button" class="btn btn-sm btn-primary" id="btnCaptureCam" disabled>Capture &amp; Grade<span class="btn-capture-hint"> (Spacebar)</span></button>
+            <select id="cameraSelect" style="font-size:11.5px;height:30px;"><option value="">Default Back Camera</option></select>
           </div>
           <button type="button" class="btn btn-sm btn-primary" id="btnDemoScanOne">Run Demo Test Scan</button>
         </section>
@@ -825,6 +873,10 @@
       </aside>
 
       <div class="scan-stage-wrap">
+        <div class="mobile-review-bar" id="mobileReviewBar">
+          <button type="button" class="btn btn-sm" id="btnBackToScanner" style="background:#334155;color:#fff;border-color:#475569;flex:0 0 auto;">← Back to Scanner</button>
+          <strong id="mobileReviewTitle">Paper Review</strong>
+        </div>
         <div class="scan-toolbar">
           <div class="legend-bar">
             <span><span class="dot" style="background:#22c55e;"></span>Correct</span>
@@ -4064,15 +4116,54 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     return (sum / 4) / Math.max(1, vw);
   }
 
+  function showCapturedPreviewInCamBox(a, sc) {
+    const prevCvs = document.getElementById("camPreviewCanvas");
+    const badge = document.getElementById("camPreviewBadge");
+    const actions = document.getElementById("camPreviewActions");
+    const ph = document.getElementById("camPlaceholder");
+    if (!prevCvs || !sc || !sc.imgCanvas) return;
+    // Draw cropped paper preview into the exact same scanner box
+    prevCvs.width = sc.imgCanvas.width;
+    prevCvs.height = sc.imgCanvas.height;
+    prevCvs.getContext("2d").drawImage(sc.imgCanvas, 0, 0);
+    prevCvs.style.display = "block";
+    if (ph) ph.style.display = "none";
+    if (badge) {
+      const r = scoreScan(sc, a);
+      const pct = r.max ? Math.round((r.total / r.max) * 100) : 0;
+      const who = sc.studentName ? sc.studentName : "Needs Match";
+      badge.textContent = `${who} • ${r.total}/${r.max} (${pct}%)`;
+      badge.className = "cam-preview-badge " + (sc.studentName ? "ok" : "warn");
+      badge.style.display = "block";
+    }
+    if (actions) actions.classList.add("active");
+    document.getElementById("camStatus").textContent = "Captured — review or scan next";
+  }
+
+  function clearCapturedPreviewInCamBox() {
+    const prevCvs = document.getElementById("camPreviewCanvas");
+    const badge = document.getElementById("camPreviewBadge");
+    const actions = document.getElementById("camPreviewActions");
+    if (prevCvs) prevCvs.style.display = "none";
+    if (badge) badge.style.display = "none";
+    if (actions) actions.classList.remove("active");
+  }
+
   function captureVideoFrame(preCorners) {
     const a = getActiveAssessment(), v = document.getElementById("cameraVideo");
     if (!a || !v || !v.videoWidth) return;
     const c = document.createElement("canvas");
     c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext("2d").drawImage(v, 0, 0);
-    // Run full-res corner detect if not pre-supplied
+    // Process & crop paper, then pause camera and show ZipGrade-style preview with Review / Scan Next!
     processScanCanvas(a, c, `Cam_${a.scans.length + 1}.jpg`, false, preCorners || null);
-    resetCamTimer();
+    const latestSc = a.scans && a.scans.find(s => s.id === activeScanId);
+    if (latestSc) {
+      stopCamera("captured");
+      showCapturedPreviewInCamBox(a, latestSc);
+    } else {
+      resetCamTimer();
+    }
   }
 
   // Estimate focus sharpness inside the detected 4-corner sheet using fast Laplacian variance
@@ -4208,7 +4299,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   async function startCamera() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { document.getElementById("camPlaceholder").textContent = "Camera unavailable — use Photo Drop."; return; }
     try {
-      stopCamera(); const id = document.getElementById("cameraSelect").value;
+      clearCapturedPreviewInCamBox(); stopCamera(); const id = document.getElementById("cameraSelect").value;
       cameraStream = await navigator.mediaDevices.getUserMedia({
         video: id
           ? { deviceId: { exact: id }, width: { ideal: 1920 }, height: { ideal: 1080 } }
@@ -4230,6 +4321,40 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("modePhotoBtn").addEventListener("click", () => { document.getElementById("modePhotoBtn").classList.add("active"); document.getElementById("modeCameraBtn").classList.remove("active"); document.getElementById("photoWrap").style.display = "block"; document.getElementById("camWrap").style.display = "none"; stopCamera(); });
   document.getElementById("modeCameraBtn").addEventListener("click", () => { document.getElementById("modeCameraBtn").classList.add("active"); document.getElementById("modePhotoBtn").classList.remove("active"); document.getElementById("photoWrap").style.display = "none"; document.getElementById("camWrap").style.display = "flex"; });
   document.getElementById("btnStartCam").addEventListener("click", startCamera);
+  document.getElementById("btnCamReviewPaper").addEventListener("click", () => {
+    const sub = document.getElementById("subScan");
+    const a = getActiveAssessment();
+    const sc = a && a.scans && a.scans.find(s => s.id === activeScanId);
+    const titleEl = document.getElementById("mobileReviewTitle");
+    if (titleEl && sc && a) {
+      const r = scoreScan(sc, a);
+      titleEl.textContent = `${sc.studentName || "Needs Match"} • ${r.total}/${r.max}`;
+    }
+    if (sub) sub.classList.add("mobile-reviewing");
+    renderScanTab();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  document.getElementById("btnCamScanNext").addEventListener("click", () => {
+    const sub = document.getElementById("subScan");
+    if (sub) sub.classList.remove("mobile-reviewing");
+    clearCapturedPreviewInCamBox();
+    startCamera();
+  });
+  document.getElementById("btnBackToScanner").addEventListener("click", () => {
+    const sub = document.getElementById("subScan");
+    if (sub) sub.classList.remove("mobile-reviewing");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  // Default to Live Camera mode on mobile / iPhone screens so scanning is 1 tap away!
+  if (window.innerWidth <= 780) {
+    const mcBtn = document.getElementById("modeCameraBtn");
+    const mpBtn = document.getElementById("modePhotoBtn");
+    if (mcBtn && mpBtn) {
+      mcBtn.classList.add("active"); mpBtn.classList.remove("active");
+      document.getElementById("photoWrap").style.display = "none";
+      document.getElementById("camWrap").style.display = "flex";
+    }
+  }
   document.getElementById("btnStopCam").addEventListener("click", () => stopCamera("manual"));
   document.getElementById("btnCaptureCam").addEventListener("click", () => {
     captureVideoFrame(camLastQuad && camLastQuad.length === 4 ? camLastQuad : null);
