@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.0.3 — Offline-First OMR &amp; Sync</title>
+<title>ZipScan Mobile v1.0.4 — Offline-First OMR &amp; Sync</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -416,7 +416,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.0.3 • Mobile PWA (Trash &amp; Auto-Snap Sync)</p>
+      <p>v1.0.4 • Mobile PWA (Photo &amp; Auto-Snap Sync)</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -4956,6 +4956,39 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       assessments: assessments.map(a => ({ ...a, scans: (a.scans || []).map(({ imgCanvas, ...rest }) => rest) })),
       trash: trashAssessments.map(a => ({ ...a, scans: (a.scans || []).map(({ imgCanvas, ...rest }) => rest) }))
     }),
+    getScanCanvas: async (assessId, scanId) => {
+      const a = assessments.find(x => x.id === assessId);
+      const sc = a && (a.scans || []).find(s => s.id === scanId);
+      if (sc && sc.imgCanvas) return { canvas: sc.imgCanvas, origW: sc.origW || sc.imgCanvas.width, origH: sc.origH || sc.imgCanvas.height, corners: sc.corners || null };
+      try {
+        const c = await idbLoadScanImageCanvas(scanId, sc || null);
+        if (c) return { canvas: c, origW: (sc && sc.origW) || c.width, origH: (sc && sc.origH) || c.height, corners: (sc && sc.corners) || null };
+      } catch (_) {}
+      return null;
+    },
+    saveCloudScanPhoto: async (assessId, scanId, dataUrl, origW, origH, corners) => {
+      const a = assessments.find(x => x.id === assessId);
+      const sc = a && (a.scans || []).find(s => s.id === scanId);
+      if (!sc || !dataUrl) return false;
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = img.naturalWidth || img.width;
+          c.height = img.naturalHeight || img.height;
+          c.getContext("2d").drawImage(img, 0, 0);
+          sc.imgCanvas = c;
+          sc.origW = origW || c.width;
+          sc.origH = origH || c.height;
+          sc.hasSavedImg = true;
+          if (Array.isArray(corners) && corners.length === 4) sc.corners = corners;
+          try { idbSaveScanImage(assessId, sc); } catch (_) {}
+          resolve(true);
+        };
+        img.onerror = () => resolve(false);
+        img.src = dataUrl;
+      });
+    },
     applyMergedState: (next) => {
       if (Array.isArray(next.classes)) classes = next.classes;
       if (Array.isArray(next.assessments)) {
@@ -5181,6 +5214,68 @@ async function runSync() {
       await fsMod.setDoc(fsMod.doc(db, "users", uid, "assessments", a.id), cleanA);
     }
 
+    // Compact cropped-photo sync: users/{uid}/scan_photos/{scanId} (~60-120 KB JPEG each)
+    const PHOTO_KEY = "zs_uploaded_photos_v1";
+    const getUploadedSet = () => {
+      try { return new Set(JSON.parse(localStorage.getItem(PHOTO_KEY) || "[]")); } catch (_) { return new Set(); }
+    };
+    const saveUploadedSet = (s) => {
+      try { localStorage.setItem(PHOTO_KEY, JSON.stringify(Array.from(s))); } catch (_) {}
+    };
+    const compressForCloud = (srcCanvas) => {
+      const maxW = 800;
+      const scale = Math.min(1, maxW / Math.max(1, srcCanvas.width));
+      const tw = Math.max(1, Math.round(srcCanvas.width * scale));
+      const th = Math.max(1, Math.round(srcCanvas.height * scale));
+      const tmp = document.createElement("canvas");
+      tmp.width = tw; tmp.height = th;
+      tmp.getContext("2d").drawImage(srcCanvas, 0, 0, tw, th);
+      let url = tmp.toDataURL("image/jpeg", 0.62);
+      if (url.length > 260000) url = tmp.toDataURL("image/jpeg", 0.48);
+      if (url.length > 260000) url = tmp.toDataURL("image/jpeg", 0.36);
+      return url;
+    };
+
+    const uploadedSet = getUploadedSet();
+    for (const a of mergedAssess) {
+      for (const sc of (a.scans || [])) {
+        if (!sc || !sc.id) continue;
+        // Upload local photo once if not yet pushed
+        if (!uploadedSet.has(sc.id) && typeof window.__ZS_LOCAL__.getScanCanvas === "function") {
+          const info = await window.__ZS_LOCAL__.getScanCanvas(a.id, sc.id);
+          if (info && info.canvas) {
+            try {
+              const dataUrl = compressForCloud(info.canvas);
+              await fsMod.setDoc(fsMod.doc(db, "users", uid, "scan_photos", sc.id), {
+                assessmentId: a.id,
+                scanId: sc.id,
+                dataUrl,
+                origW: info.origW || info.canvas.width,
+                origH: info.origH || info.canvas.height,
+                corners: info.corners || null,
+                updatedAt: nowIso
+              });
+              uploadedSet.add(sc.id);
+            } catch (pe) {
+              console.warn("Photo upload skipped for", sc.id, pe);
+            }
+          }
+        }
+      }
+    }
+    saveUploadedSet(uploadedSet);
+
+    // Pull missing photos from cloud (for scans created on MacBook or after clearing cache)
+    const missingDownloads = [];
+    for (const a of mergedAssess) {
+      for (const sc of (a.scans || [])) {
+        if (!sc || !sc.id || !window.__ZS_LOCAL__.getScanCanvas) continue;
+        const localInfo = await window.__ZS_LOCAL__.getScanCanvas(a.id, sc.id);
+        if (!localInfo || !localInfo.canvas) {
+          missingDownloads.push({ assessId: a.id, scanId: sc.id });
+        }
+      }
+    }
     suppressDirty = true;
     window.__ZS_LOCAL__.applyMergedState({
       classes: mergedClasses,
@@ -5190,6 +5285,25 @@ async function runSync() {
     suppressDirty = false;
     setDirtyCount(0);
     setLastSync(nowIso);
+    if (missingDownloads.length > 0 && typeof window.__ZS_LOCAL__.saveCloudScanPhoto === "function") {
+      let pulledAny = false;
+      for (const item of missingDownloads) {
+        try {
+          const pSnap = await fsMod.getDoc(fsMod.doc(db, "users", uid, "scan_photos", item.scanId));
+          if (pSnap.exists()) {
+            const pd = pSnap.data();
+            if (pd && pd.dataUrl) {
+              const ok = await window.__ZS_LOCAL__.saveCloudScanPhoto(item.assessId, item.scanId, pd.dataUrl, pd.origW, pd.origH, pd.corners);
+              if (ok) { uploadedSet.add(item.scanId); pulledAny = true; }
+            }
+          }
+        } catch (_) {}
+      }
+      if (pulledAny) {
+        saveUploadedSet(uploadedSet);
+        if (document.getElementById("viewAssessment").classList.contains("active")) renderAssessmentWorkspace();
+      }
+    }
   } catch (e) {
     suppressDirty = false;
     showErr("Sync error: " + (e.message || String(e)));
