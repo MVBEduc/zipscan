@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.2.2 — ZipGrade Companion</title>
+<title>ZipScan Mobile v1.2.3 — ZipGrade Companion</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -936,6 +936,172 @@
     }
   }
 
+
+  /* === ZipScan Mobile v1.2.3 Fixes & Enhancements === */
+  .zg-mobile-analysis { display: none; }
+  .zg-menu-meta {
+    margin: -4px 0 6px; padding: 10px 12px; border-radius: 12px;
+    background: #f1f5f9; border: 1px solid var(--border);
+    font-size: 12px; color: #334155; display: flex; flex-direction: column; gap: 4px;
+  }
+  .zg-menu-meta strong { color: #0f172a; }
+  .zg-mr-crop-wrap {
+    width: 100%; max-width: 230px; height: 40px; border-radius: 6px;
+    overflow: hidden; background: #f8fafc; border: 1px solid #fcd34d;
+    display: flex; align-items: center; margin-bottom: 3px;
+  }
+  .zg-mr-crop-wrap canvas { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  @media (max-width: 780px) {
+    /* Force Answers tab to show BOTH Objective Bubbles AND Written+AI Check at FULL height */
+    body.zg-review-open[data-rv-tab="answers"] aside.sidebar-right {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      height: auto !important;
+      width: 100% !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      padding: 10px 12px 24px !important;
+      gap: 12px !important;
+      background: #f8fafc !important;
+      position: relative !important;
+      z-index: 2 !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] aside.sidebar-right > section.panel:first-child {
+      display: none !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #verBubblesPanel {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 0 0 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-height: none !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #verBubbleList {
+      max-height: none !important;
+      overflow: visible !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #verWrittenPanel {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 0 0 auto !important;
+      width: 100% !important;
+    }
+
+    /* Force Details tab to show ONLY Student Name crop, Match, ID, Set, Scores per part, Total */
+    body.zg-review-open[data-rv-tab="details"] aside.sidebar-right {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      height: auto !important;
+      width: 100% !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      padding: 12px 12px 24px !important;
+      background: #f8fafc !important;
+      position: relative !important;
+      z-index: 2 !important;
+    }
+    body.zg-review-open[data-rv-tab="details"] aside.sidebar-right > section.panel:first-child {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 0 0 auto !important;
+      width: 100% !important;
+    }
+    body.zg-review-open[data-rv-tab="details"] #verWrittenPanel,
+    body.zg-review-open[data-rv-tab="details"] #verBubblesPanel {
+      display: none !important;
+    }
+
+    /* Ensure header/tabs/footer ALWAYS stay pinned, clickable, and never covered */
+    body.zg-review-open .mobile-review-bar,
+    body.zg-review-open .zg-review-tabs,
+    body.zg-review-open .zg-review-footer {
+      position: relative !important;
+      z-index: 60 !important;
+      pointer-events: auto !important;
+      flex-shrink: 0 !important;
+    }
+    body.zg-review-open #subScan > .ws-scan {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+      background: #0f172a !important;
+    }
+    body.zg-review-open .scan-stage-wrap {
+      display: contents !important;
+    }
+    body.zg-review-open[data-rv-tab="image"] .scan-toolbar,
+    body.zg-review-open[data-rv-tab="image"] .scan-canvas-area {
+      display: flex !important;
+    }
+    body.zg-review-open[data-rv-tab="image"] .scan-toolbar {
+      flex: 0 0 auto !important;
+      padding: 6px 10px !important;
+      background: #0f172a !important;
+      border-bottom: 1px solid rgba(255,255,255,0.1) !important;
+      z-index: 10 !important;
+    }
+    body.zg-review-open[data-rv-tab="image"] .scan-canvas-area {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: #020617 !important;
+      overflow: hidden !important;
+      padding: 6px !important;
+      z-index: 1 !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] .scan-toolbar,
+    body.zg-review-open[data-rv-tab="answers"] .scan-canvas-area,
+    body.zg-review-open[data-rv-tab="details"] .scan-toolbar,
+    body.zg-review-open[data-rv-tab="details"] .scan-canvas-area {
+      display: none !important;
+    }
+
+    /* Clean Mobile Results & Analysis Screen */
+    body.zg-analysis-mobile .assess-bar,
+    body.zg-analysis-mobile #viewAssessment .subview {
+      display: none !important;
+    }
+    body.zg-analysis-mobile .zg-mobile-analysis {
+      display: flex !important;
+      flex-direction: column !important;
+      min-height: 100dvh;
+      background: #f8fafc;
+    }
+    .zg-an-header {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px;
+      background: #0f172a; color: #fff; position: sticky; top: 0; z-index: 30;
+    }
+    .zg-an-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+    .zg-an-kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .zg-an-kpi {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .zg-an-kpi span { font-size: 11px; color: #64748b; font-weight: 700; text-transform: uppercase; }
+    .zg-an-kpi strong { font-size: 20px; color: #0f172a; font-weight: 800; }
+    .zg-an-card {
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    }
+    .zg-an-card h3 { font-size: 13.5px; margin: 0 0 8px; color: #0f172a; }
+    .zg-an-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid #f1f5f9; font-size: 12.5px;
+    }
+    .zg-an-item:last-child { border-bottom: none; }
+    .zg-an-bar-wrap { flex: 1; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+    .zg-an-bar { height: 100%; border-radius: 999px; }
+  }
+
 </style>
 <style id="dynamicPageStyle">@page { size: 8.5in 13in; margin: 0; }</style>
 </head>
@@ -954,7 +1120,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.2.2 • Mobile ZipGrade Companion</p>
+      <p>v1.2.3 • Mobile ZipGrade Companion</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -1083,11 +1249,15 @@
     <button type="button" class="btn btn-sm" id="btnBannerUnlock">Unlock to Edit</button>
   </div>
 
-  <!-- ZipGrade Mobile Vertical Quiz Menu (v1.2.0) -->
+  <!-- ZipGrade Mobile Vertical Quiz Menu (v1.2.3) -->
   <div class="zg-quiz-menu" id="zgQuizMenu">
     <div class="zg-menu-header">
       <button type="button" class="zg-menu-back" id="btnZgMenuBack">← Quizzes</button>
       <div class="zg-menu-title" id="zgMenuTitle">Assessment</div>
+    </div>
+    <div class="zg-menu-meta" id="zgMenuMeta">
+      <div id="zgMenuClasses"><strong>Classes:</strong> —</div>
+      <div id="zgMenuTypes"><strong>Exam Parts:</strong> —</div>
     </div>
     <button type="button" class="zg-menu-btn primary" id="btnZgMenuScan">
       <span>📷 Scan Papers</span>
@@ -1095,16 +1265,45 @@
     </button>
     <button type="button" class="zg-menu-btn" id="btnZgMenuReview">
       <span>📄 Review Papers</span>
-      <span class="zg-menu-btn-sub" id="zgMenuPaperCount">0 scanned</span>
+      <span class="zg-menu-btn-sub" id="zgMenuPaperCount">0 papers</span>
     </button>
     <button type="button" class="zg-menu-btn" id="btnZgMenuKey">
       <span>🔑 Edit Key</span>
       <span class="zg-menu-btn-sub">View &amp; edit</span>
     </button>
+    <button type="button" class="zg-menu-btn" id="btnZgMenuAnalysis">
+      <span>📊 Results &amp; Analysis</span>
+      <span class="zg-menu-btn-sub">KPIs &amp; items</span>
+    </button>
     <button type="button" class="zg-menu-btn danger" id="btnZgMenuClear">
       Clear All Scans
     </button>
+    <button type="button" class="zg-menu-btn danger" id="btnZgMenuDeleteQuiz" style="margin-top:0;background:#7f1d1d;color:#fff;border-color:#7f1d1d;">
+      Delete This Quiz
+    </button>
   </div>
+
+  <!-- Clean Mobile Results & Analysis View (v1.2.3) -->
+  <div class="zg-mobile-analysis" id="zgMobileAnalysis">
+    <div class="zg-an-header">
+      <button type="button" class="btn btn-sm" id="btnZgAnBack" style="background:#334155;color:#fff;border-color:#475569;flex:0 0 auto;">← Menu</button>
+      <strong id="zgAnTitle" style="font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:center;">Results &amp; Analysis</strong>
+      <span style="width:62px;flex:0 0 auto;"></span>
+    </div>
+    <div class="zg-an-body">
+      <div class="zg-an-kpis">
+        <div class="zg-an-kpi"><span>Mean Score</span><strong id="zgAnMean">—</strong></div>
+        <div class="zg-an-kpi"><span>MPS / Avg %</span><strong id="zgAnMps">—</strong></div>
+        <div class="zg-an-kpi"><span>High / Low</span><strong id="zgAnHL">—</strong></div>
+        <div class="zg-an-kpi"><span>Passing</span><strong id="zgAnPass">—</strong></div>
+      </div>
+      <div class="zg-an-card">
+        <h3>Item Analysis (MC &amp; T/F)</h3>
+        <div id="zgAnItems"><div style="color:#64748b;font-size:13px;">No scanned papers yet.</div></div>
+      </div>
+    </div>
+  </div>
+
   <!-- SUBTAB 1: OVERVIEW & ROSTER -->
   <div id="subOverview" class="subview active">
     <div class="container">
@@ -2359,7 +2558,7 @@
    * NAVIGATION
    * ========================================================================= */
   function showTopView(name) {
-    if (name !== "assessment") { if (typeof exitZgFullscreen === "function") exitZgFullscreen(); if (typeof closeZgReview === "function") closeZgReview(); if (typeof closeZgQuizMenu === "function") closeZgQuizMenu(); document.body.classList.remove("zg-results-mobile", "zg-edit-key-mobile"); }
+    if (name !== "assessment") { if (typeof exitZgFullscreen === "function") exitZgFullscreen(); if (typeof closeZgReview === "function") closeZgReview(); if (typeof closeZgQuizMenu === "function") closeZgQuizMenu(); document.body.classList.remove("zg-results-mobile", "zg-edit-key-mobile", "zg-analysis-mobile"); }
     if (cameraStream && name !== "assessment") stopCamera("left scanner");
     document.getElementById("viewHome").classList.toggle("active", name === "home");
     document.getElementById("viewRosters").classList.toggle("active", name === "rosters");
@@ -2369,21 +2568,118 @@
     if (name === "assessment") renderAssessmentWorkspace();
   }
 
-  function openZgQuizMenu() {
+  let zgReviewOrigin = "papers";
+
+  function refreshZgMenuInfo() {
     const a = getActiveAssessment();
-    if (!a) { showTopView("home"); return; }
-    exitZgFullscreen();
-    closeZgReview();
-    document.body.classList.remove("zg-results-mobile", "zg-edit-key-mobile");
-    document.body.classList.add("zg-quiz-menu-open");
-    document.getElementById("zgQuizMenu")?.classList.add("active");
-    const kb = document.getElementById("zgKeyBackBar");
-    if (kb) kb.style.display = "none";
+    if (!a) return;
     const tEl = document.getElementById("zgMenuTitle");
     if (tEl) tEl.textContent = a.title || "Assessment";
     const cEl = document.getElementById("zgMenuPaperCount");
     const n = (a.scans || []).length;
     if (cEl) cEl.textContent = `${n} paper${n === 1 ? "" : "s"}`;
+
+    // Tied Classes
+    const clsEl = document.getElementById("zgMenuClasses");
+    if (clsEl) {
+      const cids = Array.isArray(a.assignedClassIds) ? a.assignedClassIds : [];
+      const names = cids.map(cid => {
+        const c = (classes || []).find(x => x.id === cid);
+        return c ? c.name : "";
+      }).filter(Boolean);
+      clsEl.innerHTML = `<strong>Classes:</strong> ${esc(names.length ? names.join(", ") : "None assigned")}`;
+    }
+
+    // Exam part types
+    const tpEl = document.getElementById("zgMenuTypes");
+    if (tpEl) {
+      const parts = [];
+      if (a.parts && a.parts.mc && a.parts.mc.enabled) parts.push(`MC: ${a.parts.mc.count}`);
+      if (a.parts && a.parts.tf && a.parts.tf.enabled) parts.push(`T/F: ${a.parts.tf.count}`);
+      if (a.parts && a.parts.ident && a.parts.ident.enabled) parts.push(`Ident: ${a.parts.ident.count}`);
+      if (a.parts && a.parts.enum && a.parts.enum.enabled) parts.push(`Enum: ${a.parts.enum.count}`);
+      if (a.parts && a.parts.essay && a.parts.essay.enabled) parts.push(`Essay: ${a.parts.essay.maxPts}pt`);
+      tpEl.innerHTML = `<strong>Exam Parts:</strong> ${esc(parts.length ? parts.join(" • ") : "—")}`;
+    }
+  }
+
+  function renderZgMobileAnalysis() {
+    const a = getActiveAssessment();
+    if (!a) return;
+    const tEl = document.getElementById("zgAnTitle");
+    if (tEl) tEl.textContent = `${a.title || "Quiz"} — Analysis`;
+    const scans = Array.isArray(a.scans) ? a.scans : [];
+    const passPct = Number(a.passingPct || document.getElementById("resPassPct")?.value || 75);
+    const meanEl = document.getElementById("zgAnMean");
+    const mpsEl = document.getElementById("zgAnMps");
+    const hlEl = document.getElementById("zgAnHL");
+    const passEl = document.getElementById("zgAnPass");
+    const itemsEl = document.getElementById("zgAnItems");
+    if (!scans.length) {
+      if (meanEl) meanEl.textContent = "—";
+      if (mpsEl) mpsEl.textContent = "—";
+      if (hlEl) hlEl.textContent = "—";
+      if (passEl) passEl.textContent = "0 / 0";
+      if (itemsEl) itemsEl.innerHTML = `<div style="color:#64748b;font-size:13px;">No scanned papers yet.</div>`;
+      return;
+    }
+    const scored = scans.map(sc => ({ sc, r: scoreScan(sc, a) }));
+    const vals = scored.map(x => x.r.total);
+    const mean = (vals.reduce((s, v) => s + v, 0) / vals.length).toFixed(1);
+    const mps = (scored.reduce((s, x) => s + x.r.pct, 0) / scored.length).toFixed(1);
+    const passed = scored.filter(x => x.r.pct >= passPct).length;
+    if (meanEl) meanEl.textContent = mean;
+    if (mpsEl) mpsEl.textContent = `${mps}%`;
+    if (hlEl) hlEl.textContent = `${Math.max(...vals)} / ${Math.min(...vals)}`;
+    if (passEl) passEl.textContent = `${passed} / ${scored.length}`;
+
+    if (itemsEl) {
+      const rows = [];
+      if (a.parts && a.parts.mc && a.parts.mc.enabled) {
+        for (let i = 1; i <= a.parts.mc.count; i++) {
+          let ok = 0;
+          scans.forEach(sc => {
+            const key = (a.mcKeys && a.mcKeys[sc.set || "A"]) || {};
+            if (sc.mc && key[i] && sc.mc[i] === key[i]) ok++;
+          });
+          const pct = Math.round((ok / scans.length) * 100);
+          rows.push({ label: `MC #${i}`, pct, ok, n: scans.length });
+        }
+      }
+      if (a.parts && a.parts.tf && a.parts.tf.enabled) {
+        for (let i = 1; i <= a.parts.tf.count; i++) {
+          let ok = 0;
+          scans.forEach(sc => {
+            const key = (a.tfKeys && a.tfKeys[sc.set || "A"]) || {};
+            if (sc.tf && key[i] && sc.tf[i] === key[i]) ok++;
+          });
+          const pct = Math.round((ok / scans.length) * 100);
+          rows.push({ label: `T/F #${i}`, pct, ok, n: scans.length });
+        }
+      }
+      itemsEl.innerHTML = rows.length ? rows.map(r => {
+        const col = r.pct >= 75 ? "#16a34a" : (r.pct >= 50 ? "#f59e0b" : "#dc2626");
+        return `<div class="zg-an-item">
+          <strong style="width:62px;flex:0 0 auto;">${r.label}</strong>
+          <div class="zg-an-bar-wrap"><div class="zg-an-bar" style="width:${r.pct}%;background:${col};"></div></div>
+          <span class="mono" style="width:72px;text-align:right;flex:0 0 auto;">${r.pct}% (${r.ok}/${r.n})</span>
+        </div>`;
+      }).join("") : `<div style="color:#64748b;font-size:13px;">No objective MC or T/F items in this quiz.</div>`;
+    }
+  }
+
+  function openZgQuizMenu() {
+    const a = getActiveAssessment();
+    if (!a) { showTopView("home"); return; }
+    exitZgFullscreen();
+    stopCamera("menu");
+    closeZgReview();
+    document.body.classList.remove("zg-results-mobile", "zg-edit-key-mobile", "zg-analysis-mobile");
+    const kb = document.getElementById("zgKeyBackBar");
+    if (kb) kb.style.display = "none";
+    document.body.classList.add("zg-quiz-menu-open");
+    document.getElementById("zgQuizMenu")?.classList.add("active");
+    refreshZgMenuInfo();
   }
 
   function closeZgQuizMenu() {
@@ -2441,16 +2737,47 @@
     }
     listEl.innerHTML = filtered.map(({ sc, r }) => {
       const ok = r.pct >= passPct;
-      const who = sc.studentName || "Needs Match";
-      const sub = sc.studentName ? `Set ${sc.set || "A"}${sc.rawId ? " • " + sc.rawId : ""}` : (sc.filename || "Tap to match student");
+      const matched = !!sc.studentName;
+      const sub = matched ? `Set ${sc.set || "A"}${sc.rawId ? " • " + sc.rawId : ""}` : "Tap to match student";
+      const leftHtml = matched
+        ? `<div class="zg-mr-name">${esc(sc.studentName)}</div><div class="zg-mr-sub">${esc(sub)}</div>`
+        : `<div class="zg-mr-crop-wrap"><canvas data-crop-sc="${esc(sc.id)}" width="260" height="44"></canvas></div><div class="zg-mr-sub" style="color:#b45309;font-weight:700;">${esc(sub)}</div>`;
       return `<button type="button" class="zg-mr-card" data-zgm="${esc(sc.id)}">
-        <div class="zg-mr-info">
-          <div class="zg-mr-name">${esc(who)}</div>
-          <div class="zg-mr-sub">${esc(sub)}</div>
-        </div>
+        <div class="zg-mr-info">${leftHtml}</div>
         <div class="zg-mr-score ${ok ? "ok" : "bad"}">${r.total}/${r.max}<div style="font-size:11px;">${r.pct}%</div></div>
       </button>`;
     }).join("");
+
+    // Draw cropped handwritten NAME images for unmatched papers
+    const { cardW, cardH, mode } = getCardDims(a);
+    const cl = computeCardLayout(a, cardW, cardH, mode);
+    if (cl && cl.nameBoxNorm) {
+      listEl.querySelectorAll("canvas[data-crop-sc]").forEach(cv => {
+        const sc = scans.find(s => s.id === cv.dataset.cropSc);
+        if (!sc) return;
+        const drawCrop = () => {
+          try { cropNormBox(sc, cl.nameBoxNorm, cv); } catch (_) {}
+        };
+        if (sc.imgCanvas) {
+          drawCrop();
+        } else if (typeof idbLoadScanImage === "function") {
+          idbLoadScanImage(sc.id).then(rec => {
+            if (rec && rec.dataUrl) {
+              const im = new Image();
+              im.onload = () => {
+                const c = document.createElement("canvas");
+                c.width = im.naturalWidth; c.height = im.naturalHeight;
+                c.getContext("2d").drawImage(im, 0, 0);
+                sc.imgCanvas = c;
+                drawCrop();
+              };
+              im.src = rec.dataUrl;
+            }
+          }).catch(() => {});
+        }
+      });
+    }
+
     listEl.querySelectorAll("[data-zgm]").forEach(btn => {
       btn.addEventListener("click", () => {
         activeScanId = btn.dataset.zgm;
@@ -2459,7 +2786,7 @@
         ["overview", "sheet", "key", "scan", "results"].forEach(s => {
           document.getElementById("sub" + s.charAt(0).toUpperCase() + s.slice(1))?.classList.toggle("active", s === "scan");
         });
-        openMobilePaperReview();
+        openMobilePaperReview("papers");
       });
     });
   }
@@ -4136,11 +4463,14 @@
     let id = ""; const idOv = [];
     if (cl.idBlock) cl.idBlock.digits.forEach(col => {
       const s = col.bubbles.map(b => ({ digit: String(b.digit), ...sampleDark(gray, w, h, proj, b.nx, b.ny, b.nrx, b.nry) })).sort((x, y) => y.d - x.d);
-      const colBase = s.length >= 7 ? s[6].d : (s.length ? s[s.length - 1].d : 0);
+      // v1.2.3: Use average of lightest 3 bubbles for shadow resistance + slightly gentler ID threshold
+      const n = s.length;
+      const colBase = n >= 4 ? ((s[n - 1].d + s[n - 2].d + s[n - 3].d) / 3) : (n ? s[n - 1].d : 0);
       const rel0 = s[0].d - colBase;
-      const gap = s.length > 1 ? (s[0].d - s[1].d) : rel0;
-      const idGap = (omrMode === 'pencil') ? 0.025 : 0.035;
-      if (rel0 >= relTh && gap >= idGap) { id += s[0].digit; idOv.push(s[0]); } else id += "?";
+      const gap = n > 1 ? (s[0].d - s[1].d) : rel0;
+      const idRelTh = (omrMode === 'pencil') ? Math.max(0.036, relTh * 0.80) : Math.max(0.058, relTh * 0.82);
+      const idGap = (omrMode === 'pencil') ? 0.018 : 0.024;
+      if (rel0 >= idRelTh && gap >= idGap) { id += s[0].digit; idOv.push(s[0]); } else id += "?";
     });
 
     // 2. Exam Set — local box baseline normalized
@@ -5124,8 +5454,9 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       document.getElementById("photoWrap").style.display = "none";
       document.getElementById("camWrap").style.display = "flex";
     }
-    const sub = document.getElementById("subScan");
-    if (sub) sub.classList.remove("mobile-reviewing");
+    closeZgReview();
+    closeZgQuizMenu();
+    document.body.classList.remove("zg-results-mobile", "zg-edit-key-mobile", "zg-analysis-mobile");
     document.body.classList.add("zg-fullscreen-scan");
     const qn = document.getElementById("zgQuizName");
     if (qn) qn.textContent = a ? (a.title || "Scan Papers") : "Scan Papers";
@@ -5148,7 +5479,8 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     zgTorchOn = false;
   }
 
-  function openMobilePaperReview() {
+  function openMobilePaperReview(origin) {
+    if (origin === "papers" || origin === "scanner") zgReviewOrigin = origin;
     const a = getActiveAssessment();
     const sc = a && a.scans && (a.scans.find(s => s.id === activeScanId) || a.scans[0]);
     if (!sc) { showToast("No scanned paper yet."); return; }
@@ -5156,12 +5488,14 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     closeZgQuizMenu();
     exitZgFullscreen();
     stopCamera("reviewing");
-    document.body.classList.remove("zg-results-mobile", "zg-edit-key-mobile");
+    document.body.classList.remove("zg-results-mobile", "zg-edit-key-mobile", "zg-analysis-mobile");
+    const backBtn = document.getElementById("btnBackToScanner");
+    if (backBtn) backBtn.textContent = zgReviewOrigin === "papers" ? "← Papers" : "← Scanner";
     const sub = document.getElementById("subScan");
     const titleEl = document.getElementById("mobileReviewTitle");
     if (titleEl && sc && a) {
       const r = scoreScan(sc, a);
-      titleEl.textContent = `${sc.studentName || "Needs Match"} • ${r.total}/${r.max}`;
+      titleEl.textContent = `${sc.studentName || "Unmatched Paper"} • ${r.total}/${r.max}`;
     }
     if (sub) sub.classList.add("mobile-reviewing");
     document.body.classList.add("zg-review-open");
@@ -5422,7 +5756,11 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("btnBackToScanner").addEventListener("click", () => {
     closeZgReview();
     if (window.innerWidth <= 780) {
-      enterZgFullscreen();
+      if (zgReviewOrigin === "papers") {
+        switchSubtab("results");
+      } else {
+        enterZgFullscreen();
+      }
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -5448,12 +5786,12 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     playSnapFeedback();
     captureVideoFrame(camLastQuad && camLastQuad.length === 4 ? camLastQuad : null);
   });
-  document.getElementById("btnZgLastThumb")?.addEventListener("click", openMobilePaperReview);
+  document.getElementById("btnZgLastThumb")?.addEventListener("click", () => openMobilePaperReview("scanner"));
   document.getElementById("btnZgBannerReview")?.addEventListener("click", (ev) => {
     ev.stopPropagation();
-    openMobilePaperReview();
+    openMobilePaperReview("scanner");
   });
-  document.getElementById("zgScoreBanner")?.addEventListener("click", openMobilePaperReview);
+  document.getElementById("zgScoreBanner")?.addEventListener("click", () => openMobilePaperReview("scanner"));
   document.getElementById("btnZgGear")?.addEventListener("click", () => {
     const menu = document.getElementById("zgGearMenu");
     if (!menu) return;
@@ -5522,6 +5860,19 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("btnZgMenuKey")?.addEventListener("click", () => {
     closeZgQuizMenu();
     switchSubtab("key");
+  });
+  document.getElementById("btnZgMenuAnalysis")?.addEventListener("click", () => {
+    closeZgQuizMenu();
+    document.body.classList.remove("zg-results-mobile", "zg-edit-key-mobile", "zg-review-open", "zg-fullscreen-scan");
+    document.body.classList.add("zg-analysis-mobile");
+    renderZgMobileAnalysis();
+  });
+  document.getElementById("btnZgAnBack")?.addEventListener("click", () => {
+    document.body.classList.remove("zg-analysis-mobile");
+    openZgQuizMenu();
+  });
+  document.getElementById("btnZgMenuDeleteQuiz")?.addEventListener("click", () => {
+    document.getElementById("btnDeleteAssessment")?.click();
   });
   document.getElementById("btnZgMenuClear")?.addEventListener("click", () => {
     document.getElementById("btnResClearScans")?.click();
@@ -6548,7 +6899,22 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       } catch (_) {}
       if (document.getElementById("viewHome").classList.contains("active")) renderHome();
       else if (document.getElementById("viewRosters").classList.contains("active")) renderRostersView();
-      else if (document.getElementById("viewAssessment").classList.contains("active")) renderAssessmentWorkspace();
+      else if (document.getElementById("viewAssessment").classList.contains("active")) {
+        // v1.2.3: Never hijack mobile active view or reopen camera on background sync!
+        const inMobileMode = document.body.classList.contains("zg-fullscreen-scan") ||
+                             document.body.classList.contains("zg-review-open") ||
+                             document.body.classList.contains("zg-quiz-menu-open") ||
+                             document.body.classList.contains("zg-results-mobile") ||
+                             document.body.classList.contains("zg-analysis-mobile") ||
+                             document.body.classList.contains("zg-edit-key-mobile");
+        if (inMobileMode) {
+          if (document.body.classList.contains("zg-quiz-menu-open") && typeof refreshZgMenuInfo === "function") refreshZgMenuInfo();
+          if (document.body.classList.contains("zg-results-mobile") && typeof renderZgMobileResults === "function") renderZgMobileResults();
+          if (document.body.classList.contains("zg-analysis-mobile") && typeof renderZgMobileAnalysis === "function") renderZgMobileAnalysis();
+        } else {
+          renderAssessmentWorkspace();
+        }
+      }
     }
   };
 
@@ -6843,7 +7209,20 @@ async function runSync() {
       }
       if (pulledAny) {
         saveUploadedSet(uploadedSet);
-        if (document.getElementById("viewAssessment").classList.contains("active")) renderAssessmentWorkspace();
+        if (document.getElementById("viewAssessment").classList.contains("active")) {
+          const inMobileMode = document.body.classList.contains("zg-fullscreen-scan") ||
+                               document.body.classList.contains("zg-review-open") ||
+                               document.body.classList.contains("zg-quiz-menu-open") ||
+                               document.body.classList.contains("zg-results-mobile") ||
+                               document.body.classList.contains("zg-analysis-mobile") ||
+                               document.body.classList.contains("zg-edit-key-mobile");
+          if (inMobileMode) {
+            if (document.body.classList.contains("zg-results-mobile") && typeof renderZgMobileResults === "function") renderZgMobileResults();
+            if (document.body.classList.contains("zg-review-open") && typeof updateZgReviewFooter === "function") updateZgReviewFooter();
+          } else {
+            renderAssessmentWorkspace();
+          }
+        }
       }
     }
   } catch (e) {
