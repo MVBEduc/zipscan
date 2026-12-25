@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.2.5 — ZipGrade Companion</title>
+<title>ZipScan Mobile v1.2.6 — ZipGrade Companion</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -936,7 +936,7 @@
   }
 
 
-  /* === ZipScan Mobile v1.2.5 Fixes & Enhancements === */
+  /* === ZipScan Mobile v1.2.6 Fixes & Enhancements === */
   .zg-mobile-analysis { display: none; }
   .zg-menu-meta {
     margin: -4px 0 6px; padding: 10px 12px; border-radius: 12px;
@@ -1105,7 +1105,7 @@
   }
 
 
-  /* === v1.2.5 Bulletproof Paper Review Flex Shell (iOS Safari safe) === */
+  /* === v1.2.6 Bulletproof Paper Review Flex Shell (iOS Safari safe) === */
   @media (max-width: 780px) {
     body.zg-review-open {
       overflow: hidden !important;
@@ -1280,7 +1280,7 @@
   }
 
 
-  /* v1.2.5 Post-Capture Fullscreen Preview + Action Bar + Duplicate Badges */
+  /* v1.2.6 Post-Capture Fullscreen Preview + Action Bar + Duplicate Badges */
   .badge-dup {
     display: inline-flex; align-items: center; gap: 3px;
     background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;
@@ -1365,7 +1365,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.2.5 • Mobile ZipGrade Companion</p>
+      <p>v1.2.6 • Mobile ZipGrade Companion</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -2145,7 +2145,7 @@
 </div>
 
 
-<!-- DUPLICATE SCAN RESOLUTION MODAL (v1.2.5) -->
+<!-- DUPLICATE SCAN RESOLUTION MODAL (v1.2.6) -->
 <div class="modal-backdrop" id="zgDupModal" role="alertdialog" aria-modal="true" style="z-index:2250;">
   <div class="modal" style="max-width:430px;border-top:4px solid #dc2626;">
     <h3 style="color:#991b1b;margin-bottom:6px;">Duplicate Scan Detected</h3>
@@ -2600,6 +2600,20 @@
     if (sc.imgCanvas) return true;
     const c = await idbLoadScanImageCanvas(sc.id, sc);
     if (c) {
+      if (Array.isArray(sc.corners) && sc.corners.length === 4) {
+        const maxCX = Math.max(...sc.corners.map(p => Number(p && p.x) || 0));
+        const maxCY = Math.max(...sc.corners.map(p => Number(p && p.y) || 0));
+        if (maxCX > c.width * 1.02 || maxCY > c.height * 1.02) {
+          const prevW = (Number(sc.origW) && Number(sc.origW) > c.width * 1.02) ? Number(sc.origW) : Math.max(c.width, maxCX / 0.94);
+          const prevH = (Number(sc.origH) && Number(sc.origH) > c.height * 1.02) ? Number(sc.origH) : Math.max(c.height, maxCY / 0.95);
+          const sx = c.width / prevW;
+          const sy = c.height / prevH;
+          sc.corners = sc.corners.map(p => ({
+            x: Math.round(((Number(p && p.x) || 0) * sx) * 10) / 10,
+            y: Math.round(((Number(p && p.y) || 0) * sy) * 10) / 10
+          }));
+        }
+      }
       sc.imgCanvas = c;
       sc.origW = c.width;
       sc.origH = c.height;
@@ -5590,7 +5604,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   }
 
   
-  // ===== v1.2.5 Duplicate Scan Detection & Flagging (1 active scan per student per quiz) =====
+  // ===== v1.2.6 Duplicate Scan Detection & Flagging (1 active scan per student per quiz) =====
   function getScanDupKey(sc) {
     if (!sc) return "";
     if (sc.studentIdMatched) return "stu:" + String(sc.studentIdMatched);
@@ -7262,15 +7276,39 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       return new Promise(resolve => {
         const img = new Image();
         img.onload = () => {
+          const natW = img.naturalWidth || img.width || 1;
+          const natH = img.naturalHeight || img.height || 1;
+          const baseW = Number(origW) || Number(sc.origW) || natW;
+          const baseH = Number(origH) || Number(sc.origH) || natH;
+          const srcCorners = (Array.isArray(corners) && corners.length === 4)
+            ? corners
+            : ((Array.isArray(sc.corners) && sc.corners.length === 4) ? sc.corners : null);
+
           const c = document.createElement("canvas");
-          c.width = img.naturalWidth || img.width;
-          c.height = img.naturalHeight || img.height;
-          c.getContext("2d").drawImage(img, 0, 0);
+          c.width = natW;
+          c.height = natH;
+          c.getContext("2d").drawImage(img, 0, 0, natW, natH);
+
+          // Rescale corner coordinates to match the compressed cloud JPEG dimensions
+          if (srcCorners) {
+            let sx = natW / baseW;
+            let sy = natH / baseH;
+            const maxCX = Math.max(...srcCorners.map(p => Number(p && p.x) || 0));
+            const maxCY = Math.max(...srcCorners.map(p => Number(p && p.y) || 0));
+            if (Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01 && (maxCX > natW * 1.02 || maxCY > natH * 1.02)) {
+              const est = Math.max(maxCX / (natW * 0.94), maxCY / (natH * 0.95));
+              if (est > 1.01) { sx = 1 / est; sy = 1 / est; }
+            }
+            sc.corners = srcCorners.map(p => ({
+              x: Math.round(((Number(p && p.x) || 0) * sx) * 10) / 10,
+              y: Math.round(((Number(p && p.y) || 0) * sy) * 10) / 10
+            }));
+          }
+
           sc.imgCanvas = c;
-          sc.origW = origW || c.width;
-          sc.origH = origH || c.height;
+          sc.origW = natW;
+          sc.origH = natH;
           sc.hasSavedImg = true;
-          if (Array.isArray(corners) && corners.length === 4) sc.corners = corners;
           try { idbSaveScanImage(assessId, sc); } catch (_) {}
           resolve(true);
         };
