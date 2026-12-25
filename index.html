@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.2.7 — ZipGrade Companion</title>
+<title>ZipScan Mobile v1.2.8 — ZipGrade Companion</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -936,7 +936,7 @@
   }
 
 
-  /* === ZipScan Mobile v1.2.7 Fixes & Enhancements === */
+  /* === ZipScan Mobile v1.2.8 Fixes & Enhancements === */
   .zg-mobile-analysis { display: none; }
   .zg-menu-meta {
     margin: -4px 0 6px; padding: 10px 12px; border-radius: 12px;
@@ -1105,7 +1105,7 @@
   }
 
 
-  /* === v1.2.7 Bulletproof Paper Review Flex Shell (iOS Safari safe) === */
+  /* === v1.2.8 Bulletproof Paper Review Flex Shell (iOS Safari safe) === */
   @media (max-width: 780px) {
     body.zg-review-open {
       overflow: hidden !important;
@@ -1280,7 +1280,7 @@
   }
 
 
-  /* v1.2.7 Post-Capture Fullscreen Preview + Action Bar + Duplicate Badges */
+  /* v1.2.8 Post-Capture Fullscreen Preview + Action Bar + Duplicate Badges */
   .badge-dup {
     display: inline-flex; align-items: center; gap: 3px;
     background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;
@@ -1365,7 +1365,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.2.7 • Mobile ZipGrade Companion</p>
+      <p>v1.2.8 • Mobile ZipGrade Companion</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -2145,7 +2145,7 @@
 </div>
 
 
-<!-- DUPLICATE SCAN RESOLUTION MODAL (v1.2.7) -->
+<!-- DUPLICATE SCAN RESOLUTION MODAL (v1.2.8) -->
 <div class="modal-backdrop" id="zgDupModal" role="alertdialog" aria-modal="true" style="z-index:2250;">
   <div class="modal" style="max-width:430px;border-top:4px solid #dc2626;">
     <h3 style="color:#991b1b;margin-bottom:6px;">Duplicate Scan Detected</h3>
@@ -2532,7 +2532,7 @@
       return tmp.toDataURL("image/jpeg", 0.62);
     } catch (_) { return ""; }
   }
-  // v1.2.7 Resolution-independent normalized corner helpers (0..1 fractions)
+  // v1.2.8 Resolution-independent normalized corner helpers (0..1 fractions)
   function computeCornersNorm(corners, w, h) {
     if (!Array.isArray(corners) || corners.length !== 4 || !w || !h) return null;
     return corners.map(p => ({
@@ -2547,6 +2547,53 @@
       y: Math.round(((Number(p && p.y) || 0) * h) * 10) / 10
     }));
   }
+  function rescaleScanOverlayMetas(sc, sx, sy) {
+    if (!sc || !isFinite(sx) || !isFinite(sy) || sx <= 0 || sy <= 0) return;
+    if (Math.abs(sx - 1) < 0.005 && Math.abs(sy - 1) < 0.005) return;
+    const sr = (sx + sy) / 2;
+    const scaleMetaObj = (m) => {
+      if (!m || typeof m !== "object") return;
+      Object.values(m).forEach(samples => {
+        if (!Array.isArray(samples)) return;
+        samples.forEach(s => {
+          if (!s) return;
+          if (typeof s.px === "number") s.px = Math.round(s.px * sx * 10) / 10;
+          if (typeof s.py === "number") s.py = Math.round(s.py * sy * 10) / 10;
+          if (typeof s.pr === "number") s.pr = Math.round(s.pr * sr * 10) / 10;
+        });
+      });
+    };
+    scaleMetaObj(sc.mcMeta);
+    scaleMetaObj(sc.tfMeta);
+    if (Array.isArray(sc.idOv)) {
+      sc.idOv.forEach(o => {
+        if (!o) return;
+        if (typeof o.px === "number") o.px = Math.round(o.px * sx * 10) / 10;
+        if (typeof o.py === "number") o.py = Math.round(o.py * sy * 10) / 10;
+        if (typeof o.pr === "number") o.pr = Math.round(o.pr * sr * 10) / 10;
+      });
+    }
+  }
+  function getOverlayBounds(sc) {
+    let maxX = 0, maxY = 0;
+    const scanM = (m) => {
+      if (!m || typeof m !== "object") return;
+      Object.values(m).forEach(samples => {
+        if (!Array.isArray(samples)) return;
+        samples.forEach(s => {
+          if (s && typeof s.px === "number" && s.px > maxX) maxX = s.px;
+          if (s && typeof s.py === "number" && s.py > maxY) maxY = s.py;
+        });
+      });
+    };
+    scanM(sc.mcMeta); scanM(sc.tfMeta);
+    (sc.idOv || []).forEach(o => {
+      if (o && typeof o.px === "number" && o.px > maxX) maxX = o.px;
+      if (o && typeof o.py === "number" && o.py > maxY) maxY = o.py;
+    });
+    return { maxX, maxY };
+  }
+
   async function idbSaveScanImage(assessId, sc) {
     if (!sc || !sc.id || !sc.imgCanvas) return false;
     const origW = sc.imgCanvas.width || 0;
@@ -4999,6 +5046,59 @@
       ctx.strokeStyle = editPinsMode ? "#facc15" : "rgba(45,212,191,0.85)"; ctx.lineWidth = Math.max(2, cvs.width * 0.003); ctx.setLineDash([10, 6]);
       ctx.beginPath(); sc.corners.forEach((pt, i) => i ? ctx.lineTo(pt.x, pt.y) : ctx.moveTo(pt.x, pt.y)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
       if (!editPinsMode) {
+        // v1.2.8 Draw-time guard: compute ring scale cleanly if mcMeta/tfMeta/idOv still exceed the corner box
+        let ringSx = 1, ringSy = 1;
+        if (Array.isArray(sc.corners) && sc.corners.length === 4) {
+          const cMaxX = Math.max(...sc.corners.map(p => Number(p && p.x) || 0));
+          const cMaxY = Math.max(...sc.corners.map(p => Number(p && p.y) || 0));
+          const ob = getOverlayBounds(sc);
+          if (cMaxX > 50 && cMaxY > 50 && (ob.maxX > cMaxX * 1.03 || ob.maxY > cMaxY * 1.03)) {
+            // Re-project rings directly from sc.corners via computeCardLayout + makeHomog for pixel-exact alignment
+            try {
+              const { cardW, cardH, mode } = getCardDims(a);
+              const clDraw = computeCardLayout(a, cardW, cardH, mode);
+              const projDraw = makeHomog(sc.corners);
+              if (clDraw && projDraw) {
+                const mapPts = (b) => {
+                  const pt = projDraw(b.x, b.y);
+                  const ptR = projDraw(b.x + b.r, b.y);
+                  return { px: pt.x, py: pt.y, pr: Math.max(2, Math.hypot(ptR.x - pt.x, ptR.y - pt.y)) };
+                };
+                const drawReproj = (items, ansObj, keyObj, bonObj) => {
+                  (items || []).forEach(it => {
+                    const picked = (ansObj || {})[it.num] || "", key = (keyObj || {})[it.num] || "", bon = !!(bonObj || {})[it.num];
+                    (it.bubbles || []).forEach(b => {
+                      if (picked === b.choice) {
+                        const mp = mapPts(b);
+                        ctx.beginPath(); ctx.arc(mp.px, mp.py, mp.pr * 1.16, 0, Math.PI * 2);
+                        ctx.strokeStyle = (bon || picked === key) ? "#22c55e" : (picked === "*" ? "#f59e0b" : "#ef4444");
+                        ctx.lineWidth = Math.max(2.2, cvs.width * 0.003); ctx.stroke();
+                      }
+                    });
+                  });
+                };
+                drawReproj(clDraw.mcItems, sc.mc, a.mcKeys[sc.set], a.mcBonus);
+                drawReproj(clDraw.tfItems, sc.tf, a.tfKeys[sc.set], a.tfBonus);
+                if (clDraw.idCols && sc.rawId) {
+                  const idStr = String(sc.rawId).replace(/\D/g, "");
+                  clDraw.idCols.forEach((col, ci) => {
+                    const dig = idStr[ci];
+                    if (dig === undefined) return;
+                    const b = (col.bubbles || []).find(bb => String(bb.digit) === dig);
+                    if (b) {
+                      const mp = mapPts(b);
+                      ctx.beginPath(); ctx.arc(mp.px, mp.py, mp.pr * 1.1, 0, Math.PI * 2);
+                      ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.4; ctx.stroke();
+                    }
+                  });
+                }
+                sc._reprojectedDraw = true;
+              }
+            } catch (_) {}
+          } else {
+            sc._reprojectedDraw = false;
+          }
+        }
         const drawRings = (metaObj, ansObj, keyObj, bonObj) => {
           Object.entries(metaObj || {}).forEach(([num, samples]) => {
             const picked = (ansObj || {})[num] || "", key = (keyObj || {})[num] || "", bon = !!(bonObj || {})[num];
@@ -5011,9 +5111,11 @@
             });
           });
         };
-        drawRings(sc.mcMeta, sc.mc, a.mcKeys[sc.set], a.mcBonus);
-        drawRings(sc.tfMeta, sc.tf, a.tfKeys[sc.set], a.tfBonus);
-        (sc.idOv || []).forEach(o => { ctx.beginPath(); ctx.arc(o.px, o.py, o.pr * 1.1, 0, Math.PI * 2); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.4; ctx.stroke(); });
+        if (!sc._reprojectedDraw) {
+          drawRings(sc.mcMeta, sc.mc, a.mcKeys[sc.set], a.mcBonus);
+          drawRings(sc.tfMeta, sc.tf, a.tfKeys[sc.set], a.tfBonus);
+          (sc.idOv || []).forEach(o => { ctx.beginPath(); ctx.arc(o.px, o.py, o.pr * 1.1, 0, Math.PI * 2); ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2.4; ctx.stroke(); });
+        }
       } else {
         const lbls = ["TL","TR","BR","BL"], pr = Math.max(12, cvs.width * 0.018);
         sc.corners.forEach((pt, i) => { ctx.beginPath(); ctx.arc(pt.x, pt.y, pr, 0, Math.PI * 2); ctx.fillStyle = "#facc15"; ctx.fill(); ctx.strokeStyle = "#0f172a"; ctx.lineWidth = 3; ctx.stroke(); ctx.fillStyle = "#0f172a"; ctx.font = `bold ${Math.round(pr * 0.8)}px sans-serif`; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(lbls[i], pt.x, pt.y); });
@@ -5629,7 +5731,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   }
 
   
-  // ===== v1.2.7 Duplicate Scan Detection & Flagging (1 active scan per student per quiz) =====
+  // ===== v1.2.8 Duplicate Scan Detection & Flagging (1 active scan per student per quiz) =====
   function getScanDupKey(sc) {
     if (!sc) return "";
     if (sc.studentIdMatched) return "stu:" + String(sc.studentIdMatched);
@@ -7317,24 +7419,41 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
           c.height = natH;
           c.getContext("2d").drawImage(img, 0, 0, natW, natH);
 
-          // Exact resolution-independent mapping: prefer cornersNorm, else scale by origW/origH, else bounds guard
+          // Exact resolution-independent mapping: scale corners AND bubble circle metas (mcMeta/tfMeta/idOv) together!
+          let ovSx = natW / baseW;
+          let ovSy = natH / baseH;
           if (srcNorm) {
             sc.cornersNorm = srcNorm;
-            sc.corners = applyCornersNorm(srcNorm, natW, natH);
+            const nextCorners = applyCornersNorm(srcNorm, natW, natH);
+            if (srcCorners) {
+              const oldMaxX = Math.max(...srcCorners.map(p => Number(p && p.x) || 0));
+              const oldMaxY = Math.max(...srcCorners.map(p => Number(p && p.y) || 0));
+              const newMaxX = Math.max(...nextCorners.map(p => Number(p && p.x) || 0));
+              const newMaxY = Math.max(...nextCorners.map(p => Number(p && p.y) || 0));
+              if (oldMaxX > 50 && newMaxX > 50) ovSx = newMaxX / oldMaxX;
+              if (oldMaxY > 50 && newMaxY > 50) ovSy = newMaxY / oldMaxY;
+            }
+            sc.corners = nextCorners;
           } else if (srcCorners) {
-            let sx = natW / baseW;
-            let sy = natH / baseH;
             const maxCX = Math.max(...srcCorners.map(p => Number(p && p.x) || 0));
             const maxCY = Math.max(...srcCorners.map(p => Number(p && p.y) || 0));
-            if (Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01 && (maxCX > natW * 1.02 || maxCY > natH * 1.02)) {
+            if (Math.abs(ovSx - 1) < 0.01 && Math.abs(ovSy - 1) < 0.01 && (maxCX > natW * 1.02 || maxCY > natH * 1.02)) {
               const est = Math.max(maxCX / (natW * 0.94), maxCY / (natH * 0.95));
-              if (est > 1.01) { sx = 1 / est; sy = 1 / est; }
+              if (est > 1.01) { ovSx = 1 / est; ovSy = 1 / est; }
             }
             sc.corners = srcCorners.map(p => ({
-              x: Math.round(((Number(p && p.x) || 0) * sx) * 10) / 10,
-              y: Math.round(((Number(p && p.y) || 0) * sy) * 10) / 10
+              x: Math.round(((Number(p && p.x) || 0) * ovSx) * 10) / 10,
+              y: Math.round(((Number(p && p.y) || 0) * ovSy) * 10) / 10
             }));
             sc.cornersNorm = computeCornersNorm(sc.corners, natW, natH);
+          }
+
+          // Rescale bubble circle overlay coords using the exact same factor
+          if (!sc._ovScaledTo || Math.abs(sc._ovScaledTo.w - natW) > 2 || Math.abs(sc._ovScaledTo.h - natH) > 2) {
+            if (Math.abs(ovSx - 1) > 0.01 || Math.abs(ovSy - 1) > 0.01) {
+              rescaleScanOverlayMetas(sc, ovSx, ovSy);
+            }
+            sc._ovScaledTo = { w: natW, h: natH };
           }
 
           sc.imgCanvas = c;
@@ -7342,7 +7461,10 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
           sc.origH = natH;
           sc.hasSavedImg = true;
           try { await idbSaveScanImage(assessId, sc); } catch (_) {}
-          try { localStorage.setItem(STORE_ASSESS, JSON.stringify(assessments)); } catch (_) {}
+          try {
+            const light = assessments.map(ax => ({ ...ax, scans: (ax.scans || []).map(({ imgCanvas, ...rest }) => rest) }));
+            localStorage.setItem("zipscan_standalone_assessments", JSON.stringify(light));
+          } catch (_) {}
           resolve(true);
         };
         img.onerror = () => resolve(false);
@@ -7687,7 +7809,7 @@ async function runSync() {
                                document.body.classList.contains("zg-edit-key-mobile");
           if (inMobileMode) {
             if (document.body.classList.contains("zg-results-mobile") && typeof renderZgMobileResults === "function") renderZgMobileResults();
-            if (document.body.classList.contains("zg-review-open") && typeof updateZgReviewFooter === "function") updateZgReviewFooter();
+            if (document.body.classList.contains("zg-review-open")) { if (typeof renderScanTab === "function") renderScanTab(); if (typeof updateZgReviewFooter === "function") updateZgReviewFooter(); }
           } else {
             renderAssessmentWorkspace();
           }
