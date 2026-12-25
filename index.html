@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.2.4 — ZipGrade Companion</title>
+<title>ZipScan Mobile v1.2.5 — ZipGrade Companion</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -265,7 +265,7 @@
   .dist-high { font-weight: 700; color: var(--bad); }
 
   /* MODAL */
-  .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.52); z-index: 80; display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-backdrop { position: fixed; inset: 0; background: rgba(15,23,42,0.58); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 16px; }
   .modal-backdrop.open { display: flex; }
   .modal { background: var(--surface); border-radius: 12px; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow-md); border: 1px solid var(--border); padding: 18px 20px; }
   .modal h3 { margin: 0 0 12px; font-size: 16.5px; }
@@ -867,8 +867,7 @@
       margin: 0 !important; padding: 10px 12px 18px !important;
       background: #f8fafc !important;
     }
-    body.zg-review-open[data-rv-tab="answers"] aside.sidebar-right > section.panel:first-child,
-    body.zg-review-open[data-rv-tab="answers"] #verWrittenPanel {
+    body.zg-review-open[data-rv-tab="answers"] aside.sidebar-right > section.panel:first-child {
       display: none !important;
     }
     body.zg-review-open[data-rv-tab="answers"] #verBubblesPanel {
@@ -937,7 +936,7 @@
   }
 
 
-  /* === ZipScan Mobile v1.2.4 Fixes & Enhancements === */
+  /* === ZipScan Mobile v1.2.5 Fixes & Enhancements === */
   .zg-mobile-analysis { display: none; }
   .zg-menu-meta {
     margin: -4px 0 6px; padding: 10px 12px; border-radius: 12px;
@@ -984,11 +983,14 @@
       max-height: none !important;
       overflow: visible !important;
     }
-    body.zg-review-open[data-rv-tab="answers"] #verWrittenPanel {
+    body.zg-review-open[data-rv-tab="answers"] #verWrittenPanel[data-has-written="1"] {
       display: flex !important;
       flex-direction: column !important;
       flex: 0 0 auto !important;
       width: 100% !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #verWrittenPanel:not([data-has-written="1"]) {
+      display: none !important;
     }
 
     /* Force Details tab to show ONLY Student Name crop, Match, ID, Set, Scores per part, Total */
@@ -1103,7 +1105,7 @@
   }
 
 
-  /* === v1.2.4 Bulletproof Paper Review Flex Shell (iOS Safari safe) === */
+  /* === v1.2.5 Bulletproof Paper Review Flex Shell (iOS Safari safe) === */
   @media (max-width: 780px) {
     body.zg-review-open {
       overflow: hidden !important;
@@ -1233,12 +1235,20 @@
     body.zg-review-open[data-rv-tab="answers"] #subScan > .ws-scan > aside.sidebar-right > section.panel:first-child {
       display: none !important;
     }
-    body.zg-review-open[data-rv-tab="answers"] #verBubblesPanel,
-    body.zg-review-open[data-rv-tab="answers"] #verWrittenPanel {
+    body.zg-review-open[data-rv-tab="answers"] #verBubblesPanel {
       display: block !important;
       width: 100% !important;
       max-height: none !important;
       margin-bottom: 12px !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #verWrittenPanel[data-has-written="1"] {
+      display: block !important;
+      width: 100% !important;
+      max-height: none !important;
+      margin-bottom: 12px !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #verWrittenPanel:not([data-has-written="1"]) {
+      display: none !important;
     }
     body.zg-review-open[data-rv-tab="answers"] #verBubbleList {
       max-height: none !important;
@@ -1269,6 +1279,74 @@
     }
   }
 
+
+  /* v1.2.5 Post-Capture Fullscreen Preview + Action Bar + Duplicate Badges */
+  .badge-dup {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;
+    border-radius: 999px; font-size: 9.5px; font-weight: 800;
+    padding: 1px 6px; letter-spacing: 0.02em; cursor: pointer;
+    vertical-align: middle; margin-left: 4px;
+  }
+  .dup-warn-banner {
+    background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b;
+    border-radius: 8px; padding: 8px 10px; font-size: 12px; font-weight: 600;
+    margin-bottom: 10px; display: none; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  body.zg-fullscreen-scan.zg-post-capture #zgBottomBar {
+    display: none !important;
+  }
+  body.zg-fullscreen-scan.zg-post-capture #camPreviewCanvas {
+    display: block !important;
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100dvh !important;
+    object-fit: contain !important;
+    background: #020617 !important;
+    z-index: 910 !important;
+    padding: 64px 8px 98px !important;
+    box-sizing: border-box !important;
+  }
+  body.zg-fullscreen-scan.zg-post-capture #camPreviewBadge {
+    display: block !important;
+    position: fixed !important;
+    top: calc(env(safe-area-inset-top, 0px) + 58px) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    z-index: 920 !important;
+    max-width: 92vw !important;
+    text-align: center !important;
+    font-size: 13px !important;
+    padding: 6px 14px !important;
+  }
+  body.zg-fullscreen-scan.zg-post-capture #camPreviewActions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr 1.25fr !important;
+    gap: 8px !important;
+    position: fixed !important;
+    left: 0 !important; right: 0 !important; bottom: 0 !important;
+    padding: 12px 12px calc(max(env(safe-area-inset-bottom, 0px), 12px)) !important;
+    background: rgba(15, 23, 42, 0.96) !important;
+    border-top: 1px solid rgba(255,255,255,0.14) !important;
+    z-index: 930 !important;
+    pointer-events: auto !important;
+  }
+  body.zg-fullscreen-scan.zg-post-capture #camPreviewActions .btn {
+    min-height: 44px !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    padding: 0 8px !important;
+    white-space: nowrap !important;
+  }
+  .cam-preview-badge.dup {
+    background: #dc2626 !important; color: #fff !important;
+  }
+  /* Guarantee modals always render above Paper Review (880) and Fullscreen Post-Capture (930) */
+  .modal-backdrop.open { z-index: 2000 !important; }
+  #confirmModal.open { z-index: 2200 !important; }
+  #zgDupModal.open { z-index: 2250 !important; }
+
 </style>
 <style id="dynamicPageStyle">@page { size: 8.5in 13in; margin: 0; }</style>
 </head>
@@ -1287,7 +1365,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.2.4 • Mobile ZipGrade Companion</p>
+      <p>v1.2.5 • Mobile ZipGrade Companion</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -1796,8 +1874,9 @@
               <button type="button" class="zg-papers-pill" id="btnZgPapers">Papers (0)</button>
             </div>
             <div class="cam-preview-actions" id="camPreviewActions">
-              <button type="button" class="btn btn-sm" id="btnCamReviewPaper" style="background:#0f172a;color:#fff;border-color:#0f172a;">Review Paper</button>
-              <button type="button" class="btn btn-sm btn-primary" id="btnCamScanNext">Scan Next Paper</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btnCamDeleteScan">Delete Scan</button>
+              <button type="button" class="btn btn-sm" id="btnCamReviewPaper" style="background:#1e293b;color:#fff;border-color:#334155;">Review Paper</button>
+              <button type="button" class="btn btn-sm btn-primary" id="btnCamScanNext">Capture Next Paper</button>
             </div>
             <div class="cam-meta-row" style="display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--text-subtle);">
               <span id="camStatus">Camera Off</span>
@@ -2065,8 +2144,23 @@
   </div>
 </div>
 
+
+<!-- DUPLICATE SCAN RESOLUTION MODAL (v1.2.5) -->
+<div class="modal-backdrop" id="zgDupModal" role="alertdialog" aria-modal="true" style="z-index:2250;">
+  <div class="modal" style="max-width:430px;border-top:4px solid #dc2626;">
+    <h3 style="color:#991b1b;margin-bottom:6px;">Duplicate Scan Detected</h3>
+    <p id="zgDupMsg" style="font-size:13px;color:var(--text-muted);line-height:1.45;margin:0 0 12px;"></p>
+    <div id="zgDupList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px;"></div>
+    <div class="modal-actions" style="display:flex;flex-direction:column;gap:8px;">
+      <button type="button" class="btn btn-primary" id="btnDupKeepNewest" style="width:100%;">Keep Newest (Remove Older)</button>
+      <button type="button" class="btn btn-danger" id="btnDupKeepOldest" style="width:100%;">Keep Oldest (Remove Newer)</button>
+      <button type="button" class="btn" id="btnDupClose" style="width:100%;">Keep Both for Now</button>
+    </div>
+  </div>
+</div>
+
 <!-- DELETE CONFIRMATION MODAL -->
-<div class="modal-backdrop" id="confirmModal" role="alertdialog" aria-modal="true" style="z-index:120;">
+<div class="modal-backdrop" id="confirmModal" role="alertdialog" aria-modal="true" style="z-index:2200;">
   <div class="modal" style="max-width:410px;border-top:4px solid #dc2626;">
     <h3 id="cmWarnTitle" style="color:#991b1b;margin-bottom:6px;">Confirm Delete</h3>
     <p id="cmWarnMsg" style="font-size:13px;color:var(--text-muted);line-height:1.45;margin:0 0 14px;"></p>
@@ -4816,7 +4910,9 @@
     const qEl = document.getElementById("scanQueue");
     qEl.innerHTML = scans.length ? scans.map(sc => {
       const r = scoreScan(sc, a);
-      const pill = sc.studentIdMatched ? `<span class="badge badge-ok" style="font-size:9px;margin-left:4px;">Matched</span>` : `<span class="badge badge-warn" style="font-size:9px;margin-left:4px;">Needs Match</span>`;
+      const dupInfo = getDuplicateInfo(a, sc);
+      const dupBadge = dupInfo ? `<span class="badge-dup" data-dup-resolve="${esc(sc.id)}" title="Tap to resolve duplicate scan">⚠ DUP ×${dupInfo.count}</span>` : "";
+      const pill = (sc.studentIdMatched ? `<span class="badge badge-ok" style="font-size:9px;margin-left:4px;">Matched</span>` : `<span class="badge badge-warn" style="font-size:9px;margin-left:4px;">Needs Match</span>`) + dupBadge;
       return `<div class="scan-item ${sc.id === activeScanId ? "active" : ""}" data-sc="${esc(sc.id)}">
         <div class="scan-item-info"><strong>${esc(sc.studentName || sc.filename)}${pill}</strong><span>Set ${esc(sc.set)} • ${r.pct}%</span></div>
         <div style="display:flex;align-items:center;gap:4px;">
@@ -4827,6 +4923,7 @@
     }).join("") : `<div style="font-size:12px;color:var(--text-subtle);">No scanned papers yet.</div>`;
     qEl.querySelectorAll(".scan-item").forEach(el => el.addEventListener("click", e => {
       if (e.target.closest("[data-del-scan]")) return;
+      const db = e.target.closest("[data-dup-resolve]"); if (db) { openDuplicateResolver(a, db.dataset.dupResolve); return; }
       activeScanId = el.dataset.sc; editPinsMode = false; renderScanTab();
     }));
     qEl.querySelectorAll("[data-del-scan]").forEach(btn => btn.addEventListener("click", e => {
@@ -4886,7 +4983,12 @@
 
     // Verification Right Panel
     const ve = document.getElementById("verEmpty"), vb = document.getElementById("verBody"), wpPanel = document.getElementById("verWrittenPanel"), bpPanel = document.getElementById("verBubblesPanel");
-    if (!sc) { ve.style.display = "block"; vb.style.display = "none"; wpPanel.style.display = "none"; bpPanel.style.display = "none"; return; }
+    if (!sc) {
+      ve.style.display = "block"; vb.style.display = "none";
+      wpPanel.style.display = "none"; wpPanel.setAttribute("data-has-written", "0");
+      const wbClear = document.getElementById("verWrittenBlocks"); if (wbClear) wbClear.innerHTML = "";
+      bpPanel.style.display = "none"; return;
+    }
     ve.style.display = "none"; vb.style.display = "flex"; bpPanel.style.display = "flex";
     const r = scoreScan(sc, a);
     document.getElementById("verScore").textContent = `${r.total}/${r.max}`;
@@ -4918,6 +5020,7 @@
     // Written Boxes Grader + Optional AI Check
     if (cl.writtenBoxes.length > 0) {
       wpPanel.style.display = "flex";
+      wpPanel.setAttribute("data-has-written", "1");
       const wrap = document.getElementById("verWrittenBlocks");
       wrap.innerHTML = cl.writtenBoxes.map(wb => {
         const meta = getWrittenPartsList(a).find(x => x.key === wb.key) || { rubric: "", count: wb.maxPts };
@@ -4985,7 +5088,12 @@
       }));
       wrap.querySelectorAll("[data-ai-k]").forEach(b => b.addEventListener("click", () => runAiCheckOnBox(sc, a, b.dataset.aiK)));
       wrap.querySelectorAll("[data-apply-ai]").forEach(b => b.addEventListener("click", () => { if (a.locked) return; sc.writtenScores[b.dataset.applyKey] = +b.dataset.applyAi; persist(); renderScanTab(); showToast("Applied AI suggested score!"); }));
-    } else wpPanel.style.display = "none";
+    } else {
+      wpPanel.style.display = "none";
+      wpPanel.setAttribute("data-has-written", "0");
+      const wbClear = document.getElementById("verWrittenBlocks");
+      if (wbClear) wbClear.innerHTML = "";
+    }
 
     // Bubble Answers Override List (MC + T/F)
     const rows = [];
@@ -5207,7 +5315,13 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("verRosterSelect").addEventListener("change", e => {
     const a = getActiveAssessment(), sc = (a.scans || []).find(s => s.id === activeScanId); if (!sc || a.locked) return;
     const st = getAssignedStudents(a).find(s => s.id === e.target.value);
-    if (st) { sc.studentIdMatched = st.id; sc.studentName = st.name; sc.rawId = a.idDigits === 12 ? st.lrn12 : st.id10; persist(); renderScanTab(); showToast(`Linked to ${st.name}`); }
+    if (st) {
+      sc.studentIdMatched = st.id; sc.studentName = st.name; sc.rawId = a.idDigits === 12 ? st.lrn12 : st.id10;
+      persist(); renderScanTab();
+      const di = getDuplicateInfo(a, sc);
+      if (di) { showToast(`Duplicate flagged for ${st.name} (${di.count}x).`); openDuplicateResolver(a, sc.id); }
+      else { showToast(`Linked to ${st.name}`); }
+    }
   });
   document.getElementById("verSetSelect").addEventListener("change", e => { const a = getActiveAssessment(), sc = (a.scans || []).find(s => s.id === activeScanId); if (sc && !a.locked) { sc.set = e.target.value; persist(); renderScanTab(); } });
   document.getElementById("sensSlider").addEventListener("input", e => { sensitivity = parseFloat(e.target.value); document.getElementById("sensLabel").textContent = sensitivity.toFixed(2);
@@ -5475,6 +5589,83 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     return (sum / 4) / Math.max(1, vw);
   }
 
+  
+  // ===== v1.2.5 Duplicate Scan Detection & Flagging (1 active scan per student per quiz) =====
+  function getScanDupKey(sc) {
+    if (!sc) return "";
+    if (sc.studentIdMatched) return "stu:" + String(sc.studentIdMatched);
+    const digits = String(sc.rawId || "").replace(/\D/g, "");
+    if (digits.length >= 3) return "id:" + digits;
+    return "";
+  }
+  function getDuplicateScanGroups(a) {
+    const map = new Map();
+    if (!a || !Array.isArray(a.scans)) return map;
+    a.scans.forEach(sc => {
+      const k = getScanDupKey(sc);
+      if (!k) return;
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(sc);
+    });
+    for (const [k, arr] of Array.from(map.entries())) {
+      if (arr.length < 2) map.delete(k);
+    }
+    return map;
+  }
+  function getDuplicateInfo(a, sc) {
+    const k = getScanDupKey(sc);
+    if (!k) return null;
+    const groups = getDuplicateScanGroups(a);
+    const grp = groups.get(k);
+    return grp && grp.length > 1 ? { key: k, count: grp.length, scans: grp } : null;
+  }
+  function openDuplicateResolver(a, scanId) {
+    if (!a) return;
+    const sc = (a.scans || []).find(s => s.id === scanId);
+    if (!sc) return;
+    const info = getDuplicateInfo(a, sc);
+    if (!info) { showToast("No duplicate found for this paper."); return; }
+    const modal = document.getElementById("zgDupModal");
+    const msgEl = document.getElementById("zgDupMsg");
+    const listEl = document.getElementById("zgDupList");
+    if (!modal || !msgEl || !listEl) return;
+    const label = sc.studentName || sc.rawId || "This student";
+    const sorted = [...info.scans].sort((x, y) => {
+      const tx = Number(x.scannedAt || x.createdAt || 0);
+      const ty = Number(y.scannedAt || y.createdAt || 0);
+      if (tx && ty && tx !== ty) return tx - ty;
+      return (a.scans.indexOf(x)) - (a.scans.indexOf(y));
+    });
+    msgEl.textContent = `Found ${sorted.length} scans for "${label}" in "${a.title}". Choose which scan to keep so results are not double-counted.`;
+    listEl.innerHTML = sorted.map((s, idx) => {
+      const r = scoreScan(s, a);
+      const tag = idx === 0 ? "Oldest" : (idx === sorted.length - 1 ? "Newest" : `Scan #${idx + 1}`);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px solid #fecaca;background:#fef2f2;border-radius:8px;font-size:12px;">
+        <div><strong>${esc(s.studentName || s.filename)}</strong> <span style="color:#991b1b;font-weight:700;">(${tag})</span><div class="mono" style="font-size:10.5px;color:#64748b;">ID: ${esc(s.rawId || "—")} • Set ${esc(s.set)}</div></div>
+        <span class="score-badge">${r.total}/${r.max} (${r.pct}%)</span>
+      </div>`;
+    }).join("");
+    const removeScans = (keepScan) => {
+      if (a.locked) { showToast("Unlock assessment before removing duplicate scans."); return; }
+      const toDel = sorted.filter(s => s.id !== keepScan.id);
+      toDel.forEach(s => idbDeleteScanImage(s.id));
+      recordDeletedScanIds(a, toDel.map(s => s.id));
+      const delIds = new Set(toDel.map(s => s.id));
+      a.scans = (a.scans || []).filter(s => !delIds.has(s.id));
+      activeScanId = keepScan.id;
+      persist();
+      if (typeof updateZgPapersCount === "function") updateZgPapersCount(a);
+      modal.classList.remove("open");
+      renderScanTab();
+      renderResultsTab();
+      showToast(`Kept 1 scan and removed ${toDel.length} duplicate(s).`);
+    };
+    document.getElementById("btnDupKeepNewest").onclick = () => removeScans(sorted[sorted.length - 1]);
+    document.getElementById("btnDupKeepOldest").onclick = () => removeScans(sorted[0]);
+    document.getElementById("btnDupClose").onclick = () => modal.classList.remove("open");
+    modal.classList.add("open");
+  }
+
   function showCapturedPreviewInCamBox(a, sc) {
     const prevCvs = document.getElementById("camPreviewCanvas");
     const badge = document.getElementById("camPreviewBadge");
@@ -5491,12 +5682,20 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       const r = scoreScan(sc, a);
       const pct = r.max ? Math.round((r.total / r.max) * 100) : 0;
       const who = sc.studentName ? sc.studentName : "Needs Match";
-      badge.textContent = `${who} • ${r.total}/${r.max} (${pct}%)`;
-      badge.className = "cam-preview-badge " + (sc.studentName ? "ok" : "warn");
+      const dupInfo = getDuplicateInfo(a, sc);
+      if (dupInfo) {
+        badge.textContent = `⚠ DUPLICATE (${dupInfo.count}x) • ${who} • ${r.total}/${r.max} (${pct}%)`;
+        badge.className = "cam-preview-badge dup";
+        showToast(`Duplicate scan flagged for ${who} (${dupInfo.count}x in this quiz).`);
+      } else {
+        badge.textContent = `${who} • ${r.total}/${r.max} (${pct}%)`;
+        badge.className = "cam-preview-badge " + (sc.studentName ? "ok" : "warn");
+      }
       badge.style.display = "block";
     }
     if (actions) actions.classList.add("active");
-    document.getElementById("camStatus").textContent = "Captured — review or scan next";
+    document.body.classList.add("zg-post-capture");
+    document.getElementById("camStatus").textContent = "Captured — Delete, Review, or Capture Next";
   }
 
   function clearCapturedPreviewInCamBox() {
@@ -5506,6 +5705,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
     if (prevCvs) prevCvs.style.display = "none";
     if (badge) badge.style.display = "none";
     if (actions) actions.classList.remove("active");
+    document.body.classList.remove("zg-post-capture");
   }
 
   let zgScoreBannerTimer = null;
@@ -5643,6 +5843,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
 
   function exitZgFullscreen() {
     document.body.classList.remove("zg-fullscreen-scan");
+    document.body.classList.remove("zg-post-capture");
     document.getElementById("zgGearMenu")?.classList.remove("open");
     document.getElementById("zgScoreBanner")?.classList.remove("show");
     clearTimeout(zgScoreBannerTimer);
@@ -5704,15 +5905,9 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
         updateZgLastThumb(latestSc);
         if (rapidMode) {
           triggerZgShutterFlash();
-          showZgScoreBanner(a, latestSc);
-          camSheetMustChange = true;
-          camMissFramesAfterSnap = 0;
-          camSnapCooldownUntil = Date.now() + 2000;
-          resetCamTimer();
-        } else {
-          stopCamera("captured");
-          showCapturedPreviewInCamBox(a, latestSc);
         }
+        stopCamera("captured");
+        showCapturedPreviewInCamBox(a, latestSc);
       } else {
         resetCamTimer();
       }
@@ -5903,7 +6098,37 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("modePhotoBtn").addEventListener("click", () => { document.getElementById("modePhotoBtn").classList.add("active"); document.getElementById("modeCameraBtn").classList.remove("active"); document.getElementById("photoWrap").style.display = "block"; document.getElementById("camWrap").style.display = "none"; stopCamera(); });
   document.getElementById("modeCameraBtn").addEventListener("click", () => { document.getElementById("modeCameraBtn").classList.add("active"); document.getElementById("modePhotoBtn").classList.remove("active"); document.getElementById("photoWrap").style.display = "none"; document.getElementById("camWrap").style.display = "flex"; });
   document.getElementById("btnStartCam").addEventListener("click", startCamera);
+  document.getElementById("btnCamDeleteScan")?.addEventListener("click", () => {
+    const a = getActiveAssessment();
+    if (!a) return;
+    if (a.locked) { showToast("Unlock assessment before deleting a scan."); return; }
+    const target = (a.scans || []).find(s => s.id === activeScanId);
+    if (!target) return;
+    openConfirmModal(
+      "Delete Scanned Paper?",
+      `Remove the captured paper for "${target.studentName || target.filename}" from "${a.title}"?`,
+      "Delete Paper",
+      () => {
+        idbDeleteScanImage(target.id);
+        recordDeletedScanIds(a, [target.id]);
+        a.scans = (a.scans || []).filter(s => s.id !== target.id);
+        activeScanId = a.scans.length ? a.scans[a.scans.length - 1].id : null;
+        persist();
+        updateZgPapersCount(a);
+        clearCapturedPreviewInCamBox();
+        renderScanTab();
+        document.getElementById("camStatus").textContent = "Deleted — tap Capture Next Paper to scan";
+        showToast("Deleted scanned paper.");
+      }
+    );
+  });
   document.getElementById("btnCamReviewPaper").addEventListener("click", () => {
+    document.body.classList.remove("zg-post-capture");
+    clearCapturedPreviewInCamBox();
+    if (window.innerWidth <= 780 && typeof openMobilePaperReview === "function") {
+      openMobilePaperReview("scanner");
+      return;
+    }
     exitZgFullscreen();
     const sub = document.getElementById("subScan");
     const a = getActiveAssessment();
@@ -5920,6 +6145,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   document.getElementById("btnCamScanNext").addEventListener("click", () => {
     const sub = document.getElementById("subScan");
     if (sub) sub.classList.remove("mobile-reviewing");
+    document.body.classList.remove("zg-post-capture");
     clearCapturedPreviewInCamBox();
     startCamera();
   });
@@ -6298,7 +6524,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
         <td class="mono">${i + 1}</td>
         <td class="mono">${esc(m.origId || "—")}</td>
         <td class="mono"><strong>${esc(m.zipId || "—")}</strong></td>
-        <td><strong>${esc(sc.studentName || sc.filename)}</strong>${m.clsName ? `<div style="font-size:10px;color:var(--text-subtle);">${esc(m.clsName)}</div>` : ""}</td>
+        <td><strong>${esc(sc.studentName || sc.filename)}</strong>${(() => { const di = getDuplicateInfo(a, sc); return di ? `<button type="button" class="badge-dup" data-rdup="${esc(sc.id)}" title="Resolve duplicate scan">⚠ Duplicate ×${di.count}</button>` : ""; })()}${m.clsName ? `<div style="font-size:10px;color:var(--text-subtle);">${esc(m.clsName)}</div>` : ""}</td>
         <td class="mono">${esc(sc.set)}</td>
         ${partCols.map(c => fmtPartCell(r, c.key)).join("")}
         <td class="mono"><strong>${r.total}/${r.max}</strong></td><td class="mono">${r.pct}%</td>
@@ -6309,6 +6535,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
         </td>
       </tr>`;
     }).join("") : `<tr><td colspan="${9 + partCols.length}" style="text-align:center;color:var(--text-subtle);padding:16px;">No matching students found.</td></tr>`;
+    document.querySelectorAll("[data-rdup]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); openDuplicateResolver(a, b.dataset.rdup); }));
     document.querySelectorAll("[data-rj]").forEach(b => b.addEventListener("click", () => {
       activeScanId = b.dataset.rj;
       if (window.innerWidth <= 780 && typeof openMobilePaperReview === "function") {
