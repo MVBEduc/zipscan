@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.2.6 — ZipGrade Companion</title>
+<title>ZipScan Mobile v1.2.7 — ZipGrade Companion</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -936,7 +936,7 @@
   }
 
 
-  /* === ZipScan Mobile v1.2.6 Fixes & Enhancements === */
+  /* === ZipScan Mobile v1.2.7 Fixes & Enhancements === */
   .zg-mobile-analysis { display: none; }
   .zg-menu-meta {
     margin: -4px 0 6px; padding: 10px 12px; border-radius: 12px;
@@ -1105,7 +1105,7 @@
   }
 
 
-  /* === v1.2.6 Bulletproof Paper Review Flex Shell (iOS Safari safe) === */
+  /* === v1.2.7 Bulletproof Paper Review Flex Shell (iOS Safari safe) === */
   @media (max-width: 780px) {
     body.zg-review-open {
       overflow: hidden !important;
@@ -1280,7 +1280,7 @@
   }
 
 
-  /* v1.2.6 Post-Capture Fullscreen Preview + Action Bar + Duplicate Badges */
+  /* v1.2.7 Post-Capture Fullscreen Preview + Action Bar + Duplicate Badges */
   .badge-dup {
     display: inline-flex; align-items: center; gap: 3px;
     background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;
@@ -1365,7 +1365,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.2.6 • Mobile ZipGrade Companion</p>
+      <p>v1.2.7 • Mobile ZipGrade Companion</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -2145,7 +2145,7 @@
 </div>
 
 
-<!-- DUPLICATE SCAN RESOLUTION MODAL (v1.2.6) -->
+<!-- DUPLICATE SCAN RESOLUTION MODAL (v1.2.7) -->
 <div class="modal-backdrop" id="zgDupModal" role="alertdialog" aria-modal="true" style="z-index:2250;">
   <div class="modal" style="max-width:430px;border-top:4px solid #dc2626;">
     <h3 style="color:#991b1b;margin-bottom:6px;">Duplicate Scan Detected</h3>
@@ -2532,6 +2532,21 @@
       return tmp.toDataURL("image/jpeg", 0.62);
     } catch (_) { return ""; }
   }
+  // v1.2.7 Resolution-independent normalized corner helpers (0..1 fractions)
+  function computeCornersNorm(corners, w, h) {
+    if (!Array.isArray(corners) || corners.length !== 4 || !w || !h) return null;
+    return corners.map(p => ({
+      x: Math.round(((Number(p && p.x) || 0) / w) * 100000) / 100000,
+      y: Math.round(((Number(p && p.y) || 0) / h) * 100000) / 100000
+    }));
+  }
+  function applyCornersNorm(cornersNorm, w, h) {
+    if (!Array.isArray(cornersNorm) || cornersNorm.length !== 4 || !w || !h) return null;
+    return cornersNorm.map(p => ({
+      x: Math.round(((Number(p && p.x) || 0) * w) * 10) / 10,
+      y: Math.round(((Number(p && p.y) || 0) * h) * 10) / 10
+    }));
+  }
   async function idbSaveScanImage(assessId, sc) {
     if (!sc || !sc.id || !sc.imgCanvas) return false;
     const origW = sc.imgCanvas.width || 0;
@@ -2546,7 +2561,14 @@
     return new Promise((resolve) => {
       try {
         const tx = db.transaction(_IDB_STORE, "readwrite");
-        tx.objectStore(_IDB_STORE).put({ id: sc.id, assessId: assessId || "", dataUrl, origW, origH, bytes, savedAt: new Date().toISOString() });
+        if (!sc.cornersNorm && Array.isArray(sc.corners) && sc.corners.length === 4 && origW > 0 && origH > 0) {
+          const maxCX = Math.max(...sc.corners.map(p => Number(p && p.x) || 0));
+          const maxCY = Math.max(...sc.corners.map(p => Number(p && p.y) || 0));
+          if (maxCX <= origW * 1.02 && maxCY <= origH * 1.02) {
+            sc.cornersNorm = computeCornersNorm(sc.corners, origW, origH);
+          }
+        }
+        tx.objectStore(_IDB_STORE).put({ id: sc.id, assessId: assessId || "", dataUrl, origW, origH, cornersNorm: sc.cornersNorm || null, bytes, savedAt: new Date().toISOString() });
         tx.oncomplete = () => { sc.hasSavedImg = true; resolve(true); };
         tx.onerror = () => resolve(false);
       } catch (_) { resolve(false); }
@@ -2600,7 +2622,9 @@
     if (sc.imgCanvas) return true;
     const c = await idbLoadScanImageCanvas(sc.id, sc);
     if (c) {
-      if (Array.isArray(sc.corners) && sc.corners.length === 4) {
+      if (Array.isArray(sc.cornersNorm) && sc.cornersNorm.length === 4) {
+        sc.corners = applyCornersNorm(sc.cornersNorm, c.width, c.height);
+      } else if (Array.isArray(sc.corners) && sc.corners.length === 4) {
         const maxCX = Math.max(...sc.corners.map(p => Number(p && p.x) || 0));
         const maxCY = Math.max(...sc.corners.map(p => Number(p && p.y) || 0));
         if (maxCX > c.width * 1.02 || maxCY > c.height * 1.02) {
@@ -2612,6 +2636,7 @@
             x: Math.round(((Number(p && p.x) || 0) * sx) * 10) / 10,
             y: Math.round(((Number(p && p.y) || 0) * sy) * 10) / 10
           }));
+          sc.cornersNorm = computeCornersNorm(sc.corners, c.width, c.height);
         }
       }
       sc.imgCanvas = c;
@@ -5604,7 +5629,7 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
   }
 
   
-  // ===== v1.2.6 Duplicate Scan Detection & Flagging (1 active scan per student per quiz) =====
+  // ===== v1.2.7 Duplicate Scan Detection & Flagging (1 active scan per student per quiz) =====
   function getScanDupKey(sc) {
     if (!sc) return "";
     if (sc.studentIdMatched) return "stu:" + String(sc.studentIdMatched);
@@ -7269,17 +7294,20 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
       } catch (_) {}
       return null;
     },
-    saveCloudScanPhoto: async (assessId, scanId, dataUrl, origW, origH, corners) => {
+    saveCloudScanPhoto: async (assessId, scanId, dataUrl, origW, origH, corners, cornersNorm) => {
       const a = assessments.find(x => x.id === assessId);
       const sc = a && (a.scans || []).find(s => s.id === scanId);
       if (!sc || !dataUrl) return false;
       return new Promise(resolve => {
         const img = new Image();
-        img.onload = () => {
+        img.onload = async () => {
           const natW = img.naturalWidth || img.width || 1;
           const natH = img.naturalHeight || img.height || 1;
           const baseW = Number(origW) || Number(sc.origW) || natW;
           const baseH = Number(origH) || Number(sc.origH) || natH;
+          const srcNorm = (Array.isArray(cornersNorm) && cornersNorm.length === 4)
+            ? cornersNorm
+            : ((Array.isArray(sc.cornersNorm) && sc.cornersNorm.length === 4) ? sc.cornersNorm : null);
           const srcCorners = (Array.isArray(corners) && corners.length === 4)
             ? corners
             : ((Array.isArray(sc.corners) && sc.corners.length === 4) ? sc.corners : null);
@@ -7289,8 +7317,11 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
           c.height = natH;
           c.getContext("2d").drawImage(img, 0, 0, natW, natH);
 
-          // Rescale corner coordinates to match the compressed cloud JPEG dimensions
-          if (srcCorners) {
+          // Exact resolution-independent mapping: prefer cornersNorm, else scale by origW/origH, else bounds guard
+          if (srcNorm) {
+            sc.cornersNorm = srcNorm;
+            sc.corners = applyCornersNorm(srcNorm, natW, natH);
+          } else if (srcCorners) {
             let sx = natW / baseW;
             let sy = natH / baseH;
             const maxCX = Math.max(...srcCorners.map(p => Number(p && p.x) || 0));
@@ -7303,13 +7334,15 @@ Include ONLY the section keys listed above. For "ident" and "enum", every item's
               x: Math.round(((Number(p && p.x) || 0) * sx) * 10) / 10,
               y: Math.round(((Number(p && p.y) || 0) * sy) * 10) / 10
             }));
+            sc.cornersNorm = computeCornersNorm(sc.corners, natW, natH);
           }
 
           sc.imgCanvas = c;
           sc.origW = natW;
           sc.origH = natH;
           sc.hasSavedImg = true;
-          try { idbSaveScanImage(assessId, sc); } catch (_) {}
+          try { await idbSaveScanImage(assessId, sc); } catch (_) {}
+          try { localStorage.setItem(STORE_ASSESS, JSON.stringify(assessments)); } catch (_) {}
           resolve(true);
         };
         img.onerror = () => resolve(false);
@@ -7596,6 +7629,7 @@ async function runSync() {
                 origW: info.origW || info.canvas.width,
                 origH: info.origH || info.canvas.height,
                 corners: info.corners || null,
+                cornersNorm: (typeof computeCornersNorm === "function" ? computeCornersNorm(info.corners, info.origW || info.canvas.width, info.origH || info.canvas.height) : null),
                 updatedAt: nowIso
               });
               uploadedSet.add(sc.id);
@@ -7636,11 +7670,11 @@ async function runSync() {
           if (pSnap.exists()) {
             const pd = pSnap.data();
             if (pd && pd.dataUrl) {
-              const ok = await window.__ZS_LOCAL__.saveCloudScanPhoto(item.assessId, item.scanId, pd.dataUrl, pd.origW, pd.origH, pd.corners);
+              const ok = await window.__ZS_LOCAL__.saveCloudScanPhoto(item.assessId, item.scanId, pd.dataUrl, pd.origW, pd.origH, pd.corners, pd.cornersNorm || null);
               if (ok) { uploadedSet.add(item.scanId); pulledAny = true; }
             }
           }
-        } catch (_) {}
+        } catch (err) { console.warn('Photo download failed:', item.scanId, err); }
       }
       if (pulledAny) {
         saveUploadedSet(uploadedSet);
