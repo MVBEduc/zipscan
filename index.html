@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>ZipScan Mobile v1.2.3 — ZipGrade Companion</title>
+<title>ZipScan Mobile v1.2.4 — ZipGrade Companion</title>
 <meta name="theme-color" content="#0f766e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -937,7 +937,7 @@
   }
 
 
-  /* === ZipScan Mobile v1.2.3 Fixes & Enhancements === */
+  /* === ZipScan Mobile v1.2.4 Fixes & Enhancements === */
   .zg-mobile-analysis { display: none; }
   .zg-menu-meta {
     margin: -4px 0 6px; padding: 10px 12px; border-radius: 12px;
@@ -1102,6 +1102,173 @@
     .zg-an-bar { height: 100%; border-radius: 999px; }
   }
 
+
+  /* === v1.2.4 Bulletproof Paper Review Flex Shell (iOS Safari safe) === */
+  @media (max-width: 780px) {
+    body.zg-review-open {
+      overflow: hidden !important;
+      background: #0f172a !important;
+    }
+    body.zg-review-open #viewAssessment,
+    body.zg-review-open #subScan {
+      display: flex !important;
+      flex-direction: column !important;
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100dvh !important;
+      max-height: 100dvh !important;
+      background: #0f172a !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      z-index: 880 !important;
+    }
+    body.zg-review-open #mobileReviewBar {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 8px !important;
+      flex: 0 0 auto !important;
+      width: 100% !important;
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 10px !important;
+      margin: 0 !important;
+      border-radius: 0 !important;
+      background: #0f172a !important;
+      color: #f8fafc !important;
+      border-bottom: 1px solid rgba(255,255,255,0.14) !important;
+      position: relative !important;
+      z-index: 60 !important;
+      pointer-events: auto !important;
+    }
+    body.zg-review-open #zgReviewTabs {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr 1fr !important;
+      gap: 6px !important;
+      flex: 0 0 auto !important;
+      width: 100% !important;
+      padding: 8px 12px !important;
+      margin: 0 !important;
+      background: #1e293b !important;
+      border-bottom: 1px solid rgba(255,255,255,0.1) !important;
+      position: relative !important;
+      z-index: 60 !important;
+      pointer-events: auto !important;
+    }
+    body.zg-review-open #subScan > .ws-scan {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      gap: 0 !important;
+      overflow: hidden !important;
+      background: #f8fafc !important;
+      position: relative !important;
+      z-index: 10 !important;
+    }
+    /* Image Tab */
+    body.zg-review-open[data-rv-tab="image"] #subScan > .ws-scan {
+      background: #020617 !important;
+    }
+    body.zg-review-open[data-rv-tab="image"] #subScan > .ws-scan > .scan-stage-wrap {
+      display: flex !important;
+      flex-direction: column !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+      background: #020617 !important;
+    }
+    body.zg-review-open[data-rv-tab="image"] .scan-toolbar {
+      display: flex !important;
+      flex: 0 0 auto !important;
+      padding: 6px 10px !important;
+      background: #0f172a !important;
+    }
+    body.zg-review-open[data-rv-tab="image"] .scan-canvas-area {
+      display: flex !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      align-items: center !important;
+      justify-content: center !important;
+      overflow: hidden !important;
+      padding: 8px !important;
+      background: #020617 !important;
+    }
+    body.zg-review-open[data-rv-tab="image"] #scanCanvas {
+      max-width: 100% !important;
+      max-height: 100% !important;
+      width: auto !important;
+      height: auto !important;
+      object-fit: contain !important;
+    }
+    body.zg-review-open[data-rv-tab="image"] #subScan > .ws-scan > aside.sidebar-right {
+      display: none !important;
+    }
+    /* Answers & Details Tabs: hide .scan-stage-wrap SAFELY (Back & Tabs are now outside it!) */
+    body.zg-review-open[data-rv-tab="answers"] #subScan > .ws-scan > .scan-stage-wrap,
+    body.zg-review-open[data-rv-tab="details"] #subScan > .ws-scan > .scan-stage-wrap {
+      display: none !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #subScan > .ws-scan > aside.sidebar-right,
+    body.zg-review-open[data-rv-tab="details"] #subScan > .ws-scan > aside.sidebar-right {
+      display: block !important;
+      flex: 1 1 auto !important;
+      min-height: 0 !important;
+      height: 100% !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 12px 12px 96px !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch !important;
+      overscroll-behavior-y: contain !important;
+      background: #f8fafc !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #subScan > .ws-scan > aside.sidebar-right > section.panel:first-child {
+      display: none !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #verBubblesPanel,
+    body.zg-review-open[data-rv-tab="answers"] #verWrittenPanel {
+      display: block !important;
+      width: 100% !important;
+      max-height: none !important;
+      margin-bottom: 12px !important;
+    }
+    body.zg-review-open[data-rv-tab="answers"] #verBubbleList {
+      max-height: none !important;
+      overflow: visible !important;
+      height: auto !important;
+    }
+    body.zg-review-open[data-rv-tab="details"] #subScan > .ws-scan > aside.sidebar-right > section.panel:first-child {
+      display: block !important;
+      width: 100% !important;
+    }
+    body.zg-review-open[data-rv-tab="details"] #verBubblesPanel,
+    body.zg-review-open[data-rv-tab="details"] #verWrittenPanel {
+      display: none !important;
+    }
+    body.zg-review-open #zgReviewFooter {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      flex: 0 0 auto !important;
+      width: 100% !important;
+      padding: 10px 14px calc(max(env(safe-area-inset-bottom, 0px), 10px)) !important;
+      background: #0f172a !important;
+      border-top: 1px solid rgba(255,255,255,0.14) !important;
+      position: relative !important;
+      z-index: 60 !important;
+      pointer-events: auto !important;
+    }
+  }
+
 </style>
 <style id="dynamicPageStyle">@page { size: 8.5in 13in; margin: 0; }</style>
 </head>
@@ -1120,7 +1287,7 @@
     </div>
     <div class="brand-text">
       <h1>ZipScan Offline</h1>
-      <p>v1.2.3 • Mobile ZipGrade Companion</p>
+      <p>v1.2.4 • Mobile ZipGrade Companion</p>
     </div>
   </div>
   <div class="topbar-actions">
@@ -1515,6 +1682,16 @@
 
   <!-- SUBTAB 4: SCAN PAPERS -->
   <div id="subScan" class="subview">
+        <div class="mobile-review-bar" id="mobileReviewBar">
+          <button type="button" class="btn btn-sm" id="btnBackToScanner" style="background:#334155;color:#fff;border-color:#475569;flex:0 0 auto;">← Scanner</button>
+          <strong id="mobileReviewTitle">Paper Review</strong>
+          <button type="button" class="btn btn-sm btn-danger" id="btnReviewDeleteScan" style="flex:0 0 auto;padding:0 10px;">Delete</button>
+        </div>
+        <div class="zg-review-tabs" id="zgReviewTabs">
+          <button type="button" class="zg-review-tab-btn active" data-rv="image">Image</button>
+          <button type="button" class="zg-review-tab-btn" data-rv="answers">Answers</button>
+          <button type="button" class="zg-review-tab-btn" data-rv="details">Details</button>
+        </div>
     <div class="ws-scan">
       <aside class="sidebar">
         <section class="panel">
@@ -1653,16 +1830,7 @@
       </aside>
 
       <div class="scan-stage-wrap">
-        <div class="mobile-review-bar" id="mobileReviewBar">
-          <button type="button" class="btn btn-sm" id="btnBackToScanner" style="background:#334155;color:#fff;border-color:#475569;flex:0 0 auto;">← Scanner</button>
-          <strong id="mobileReviewTitle">Paper Review</strong>
-          <button type="button" class="btn btn-sm btn-danger" id="btnReviewDeleteScan" style="flex:0 0 auto;padding:0 10px;">Delete</button>
-        </div>
-        <div class="zg-review-tabs" id="zgReviewTabs">
-          <button type="button" class="zg-review-tab-btn active" data-rv="image">Image</button>
-          <button type="button" class="zg-review-tab-btn" data-rv="answers">Answers</button>
-          <button type="button" class="zg-review-tab-btn" data-rv="details">Details</button>
-        </div>
+
         <div class="scan-toolbar">
           <div class="legend-bar">
             <span><span class="dot" style="background:#22c55e;"></span>Correct</span>
@@ -2689,6 +2857,8 @@
 
   function setZgReviewTab(tab) {
     document.body.dataset.rvTab = tab || "image";
+    const sr = document.querySelector("#subScan > .ws-scan > aside.sidebar-right");
+    if (sr) sr.scrollTop = 0;
     document.querySelectorAll(".zg-review-tab-btn").forEach(b => b.classList.toggle("active", b.dataset.rv === (tab || "image")));
     if (tab === "image") {
       const cv = document.getElementById("scanCanvas");
